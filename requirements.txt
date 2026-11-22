@@ -11,6 +11,10 @@ scikit-learn
 
 # --- Visualization ---
 matplotlib
+plotly
+nbformat
+scikit-image
+scipy
 
 # --- Development tools (code quality) ---
 black

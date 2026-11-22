@@ -1,0 +1,1923 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kurs: Deep Learning na przykładzie projektu BraTS 2024</title>
+<link rel="stylesheet" href="katex/katex.min.css">
+<script defer src="katex/katex.min.js"></script>
+<script defer src="katex/auto-render.min.js"></script>
+<script defer>window.addEventListener("DOMContentLoaded",function(){renderMathInElement(document.body,{delimiters:[{left:"\\[",right:"\\]",display:true},{left:"\\(",right:"\\)",display:false}],throwOnError:false});});</script>
+<style>
+:root{
+  --bg:#fbfaf7; --panel:#ffffff; --ink:#1d1d1b; --muted:#5f5e58; --line:#e3e1d9;
+  --accent:#2a78d6; --accent2:#eb6834; --good:#1baf7a; --warn:#b7791f; --bad:#c0392b;
+  --code-bg:#f3f1ea; --code-ink:#22211e; --sidebar:#f4f2eb;
+  --note:#e8f1fc; --proj:#e7f6ef; --warnbg:#fdf3df; --exbg:#f3ecfb; --badbg:#fbe9e7;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#15161a; --panel:#1c1e23; --ink:#e9e8e3; --muted:#a3a29b; --line:#2e3037;
+    --accent:#6ab0ff; --accent2:#ff9566; --good:#47d4a0; --warn:#e3b05a; --bad:#ff7b6b;
+    --code-bg:#23252b; --code-ink:#e6e4de; --sidebar:#191b20;
+    --note:#17283b; --proj:#14302a; --warnbg:#35290f; --exbg:#2a2140; --badbg:#3a1d1a;
+  }
+}
+:root[data-theme="dark"]{
+    --bg:#15161a; --panel:#1c1e23; --ink:#e9e8e3; --muted:#a3a29b; --line:#2e3037;
+    --accent:#6ab0ff; --accent2:#ff9566; --good:#47d4a0; --warn:#e3b05a; --bad:#ff7b6b;
+    --code-bg:#23252b; --code-ink:#e6e4de; --sidebar:#191b20;
+    --note:#17283b; --proj:#14302a; --warnbg:#35290f; --exbg:#2a2140; --badbg:#3a1d1a;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#side{position:fixed;inset:0 auto 0 0;width:310px;overflow:auto;background:var(--sidebar);border-right:1px solid var(--line);padding:18px 14px 40px;z-index:5}
+#side h1{font-size:15px;margin:0 0 4px;line-height:1.3}
+#side .sub{font-size:12px;color:var(--muted);margin-bottom:10px}
+#side a{display:block;color:var(--ink);text-decoration:none;font-size:13.5px;padding:3px 8px;border-radius:6px;line-height:1.35}
+#side a:hover{background:var(--line)}
+#side a.h3{padding-left:22px;font-size:12.5px;color:var(--muted)}
+#side a.done::after{content:" ✓";color:var(--good)}
+#side .bar{height:6px;background:var(--line);border-radius:4px;overflow:hidden;margin:6px 0 12px}
+#side .bar i{display:block;height:100%;width:0;background:var(--good)}
+#side button{font:inherit;font-size:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;padding:3px 8px;cursor:pointer;margin-right:4px}
+main{margin-left:310px;padding:30px 42px 120px;max-width:1080px}
+#menu{display:none;position:fixed;top:10px;left:10px;z-index:9;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:6px 10px;font-size:14px}
+@media(max-width:980px){
+  #side{transform:translateX(-105%);transition:transform .2s;box-shadow:0 0 30px #0005}
+  #side.open{transform:none}
+  main{margin-left:0;padding:56px 16px 100px}
+  #menu{display:block}
+}
+h1.title{font-size:34px;line-height:1.2;margin:0 0 6px}
+.lead{font-size:18px;color:var(--muted);margin-top:0}
+section.chapter{border-top:3px solid var(--line);padding-top:26px;margin-top:54px}
+h2{font-size:27px;line-height:1.25;margin:0 0 12px}
+h3{font-size:20px;margin:30px 0 8px}
+h4{font-size:16px;margin:22px 0 6px;color:var(--accent)}
+p{margin:10px 0}
+a{color:var(--accent)}
+code{background:var(--code-bg);color:var(--code-ink);padding:1px 5px;border-radius:5px;font:13.5px/1.4 ui-monospace,Consolas,"Cascadia Mono",monospace}
+pre{background:var(--code-bg);color:var(--code-ink);padding:14px 16px;border-radius:10px;overflow:auto;border:1px solid var(--line);font:13px/1.5 ui-monospace,Consolas,"Cascadia Mono",monospace;margin:12px 0}
+pre code{background:none;padding:0;font-size:inherit}
+.eq .katex-display{margin:.2em 0}.eq{font-size:1.08em;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 16px;margin:12px 0;overflow:auto;font:16px/1.7 "Cambria Math","STIX Two Math",Georgia,serif;text-align:center}
+.m{font-family:"Cambria Math","STIX Two Math",Georgia,serif;white-space:nowrap}
+table{border-collapse:collapse;margin:14px 0;width:100%;font-size:14.5px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:var(--code-bg)}
+.box{border-left:5px solid var(--accent);background:var(--note);padding:10px 16px;border-radius:0 10px 10px 0;margin:16px 0}
+.box.proj{border-color:var(--good);background:var(--proj)}
+.box.warn{border-color:var(--warn);background:var(--warnbg)}
+.box.bad{border-color:var(--bad);background:var(--badbg)}
+.box.ex{border-color:#8a4fd6;background:var(--exbg)}
+.box .t{font-weight:700;display:block;margin-bottom:4px}
+.box p:first-of-type{margin-top:0}.box p:last-child{margin-bottom:0}
+details{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px;margin:10px 0}
+details summary{cursor:pointer;font-weight:600}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}}
+.demo{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin:16px 0}
+.demo canvas{max-width:100%;border:1px solid var(--line);border-radius:8px;background:#fff}
+.demo label{font-size:13.5px;margin-right:12px}
+.demo button,.demo input,.demo select{font:inherit;font-size:13.5px}
+.demo .out{font:13px ui-monospace,Consolas,monospace;margin-top:8px;color:var(--muted);white-space:pre-wrap}
+.pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);background:var(--code-bg);margin-right:4px}
+.done-btn{margin-top:26px;font:inherit;font-size:14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:6px 12px;border-radius:8px;cursor:pointer}
+.done-btn.on{background:var(--good);color:#fff;border-color:var(--good)}
+.kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font:12px ui-monospace,monospace}
+svg text{font-family:system-ui,sans-serif}
+@media print{#side,#menu,.done-btn{display:none}main{margin:0;padding:0}details{display:block}}
+</style>
+</head>
+<body>
+<button id="menu" onclick="document.getElementById('side').classList.toggle('open')">☰ Spis treści</button>
+<nav id="side">
+  <h1>Kurs Deep Learning<br>na projekcie BraTS 2024</h1>
+  <div class="sub">od podstaw ML do modeli dyfuzyjnych</div>
+  <div class="bar"><i id="progress"></i></div>
+  <button onclick="toggleTheme()">Motyw</button><button onclick="resetProgress()">Zeruj postęp</button>
+  <div id="toc" style="margin-top:10px"></div>
+</nav>
+<main>
+
+<h1 class="title">Kurs: Deep Learning i Machine Learning na przykładzie projektu BraTS 2024</h1>
+<p class="lead">Od pierwszego neuronu do modelu dyfuzyjnego. Wszystko, co jest w Twojej pracy inżynierskiej: segmentacja guzów mózgu (U-Net, 3D U-Net, nnU-Net), niepewność, synteza brakującej modalności (U-Net, pix2pix, ResViT, dyfuzja), dane syntetyczne dla rzadkich klas, statystyka i metodologia eksperymentu.</p>
+
+<div class="box"><span class="t">Dla kogo i jak to czytać</span>
+<p>Zakładam, że zaczynasz od zera w uczeniu maszynowym, ale znasz podstawy programowania w Pythonie i matematyki ze szkoły średniej (funkcje, pochodna, macierze w wersji "intuicyjnej"). Każdy rozdział ma ten sam układ: <b>idea</b> (po co to jest), <b>matematyka</b> (wzory z objaśnieniem), <b>kod</b> (krótki, uruchamialny), <b>w Twoim projekcie</b> (zielone ramki: dokładnie który plik i który notebook) oraz <b>ćwiczenia</b> z rozwiązaniami (rozwijane). Na końcu rozdziałów jest mini-quiz.</p>
+<p>Nie czytaj wszystkiego naraz. Proponowany rytm: jeden rozdział na sesję, najpierw przeczytaj, potem zrób ćwiczenia, na koniec otwórz odpowiedni notebook w repo i znajdź w nim to, o czym czytałeś. Przycisk "Oznacz jako przeczytany" na końcu rozdziału zapamiętuje postęp w przeglądarce.</p></div>
+
+<div class="box warn"><span class="t">Uczciwa uwaga o źródłach</span>
+<p>Liczby z Twojego projektu pochodzą z notebooków i plików w <code>checkpoints/</code>. Odwołania do literatury (autorzy, lata, nazwy modeli) podaję z pamięci i na poziomie "znane prace", więc przed wpisaniem do bibliografii pracy sprawdź je w Google Scholar. Tam, gdzie nie mam pewności, jest to zaznaczone.</p></div>
+
+<!-- =============================================================== CH 0 -->
+<section class="chapter" id="ch0">
+<h2>0. Mapa projektu: co właściwie robisz i dlaczego</h2>
+
+<h3>0.1 Problem medyczny w jednym akapicie</h3>
+<p>Glejak (glioma) to nowotwór mózgu. Lekarz ocenia go na obrazach rezonansu magnetycznego (MRI), a żeby zaplanować operację lub radioterapię, musi wiedzieć, <b>gdzie dokładnie</b> są poszczególne części guza. Ręczne zaznaczanie (segmentacja) trwa długo i różni się między lekarzami, więc uczymy sieć neuronową, żeby zaznaczała automatycznie. To jest zadanie <b>segmentacji semantycznej</b>: każdemu pikselowi (voxelowi) obrazu przypisujemy klasę.</p>
+<p>Zbiór <b>BraTS 2024</b> (konkurs Brain Tumor Segmentation) w wariancie "po leczeniu" ma cztery klasy guza: 1 = rdzeń nieulegający wzmocnieniu/martwica (NCR), 2 = obrzęk (ED), 3 = guz wzmacniający się po kontraście (ET), 4 = jama pooperacyjna (RC), oraz 0 = tło. Klasy 3 i 4 są <b>rzadkie</b>: zajmują ok. 0,15% voxeli.</p>
+
+<h3>0.2 Trzy pytania badawcze Twojej pracy</h3>
+<table>
+<tr><th>#</th><th>Pytanie</th><th>Gdzie w repo</th></tr>
+<tr><td>1</td><td><b>Segmentacja</b>: jak dobrze radzą sobie U-Net, Attention U-Net, nnU-Net i 3D U-Net? Czy 3D opłaca się kosztem czasu?</td><td>notebooki 02, 03, 06, 08</td></tr>
+<tr><td>2</td><td><b>Brakująca modalność</b>: gdy brakuje jednej z czterech sekwencji MRI (np. T1CE, bo nie podano kontrastu), czy da się ją wygenerować tak, żeby segmentacja nadal działała? Ile jest do zyskania i czy generowanie się opłaca w porównaniu z modelem 3-wejściowym?</td><td>notebooki 04, 05, 11, 12 (+ plan dalszy)</td></tr>
+<tr><td>3</td><td><b>Rzadkie klasy</b>: czy syntetyczne dane z masek poprawiają ET i RC? (wynik negatywny, ale pouczający)</td><td>notebooki 09, 10</td></tr>
+</tbody></table>
+<p>Do tego dochodzi eksperyment poboczny o <b>niepewności</b> (notebook 07), który badał, czy entropia predykcji wskazuje, gdzie model się myli.</p>
+
+<h3>0.3 Cały potok danych i modeli</h3>
+<svg viewBox="0 0 900 250" width="100%" role="img" aria-label="Schemat potoku">
+ <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
+ <g fill="none" stroke="currentColor" stroke-width="1.5" color="#6a6a64">
+  <rect x="10" y="20" width="130" height="64" rx="8"/><rect x="190" y="20" width="150" height="64" rx="8"/>
+  <rect x="390" y="20" width="150" height="64" rx="8"/><rect x="590" y="20" width="140" height="64" rx="8"/>
+  <rect x="770" y="20" width="120" height="64" rx="8"/>
+  <rect x="190" y="150" width="150" height="64" rx="8"/><rect x="390" y="150" width="150" height="64" rx="8"/><rect x="590" y="150" width="140" height="64" rx="8"/>
+  <path d="M140 52 H188" marker-end="url(#ar)"/><path d="M340 52 H388" marker-end="url(#ar)"/><path d="M540 52 H588" marker-end="url(#ar)"/><path d="M730 52 H768" marker-end="url(#ar)"/>
+  <path d="M265 84 V148" marker-end="url(#ar)"/><path d="M340 182 H388" marker-end="url(#ar)"/><path d="M540 182 H588" marker-end="url(#ar)"/><path d="M660 150 V86" marker-end="url(#ar)"/>
+ </g>
+ <g fill="currentColor" font-size="13" text-anchor="middle" color="#444">
+  <text x="75" y="48">NIfTI</text><text x="75" y="66">4 sekwencje + maska</text>
+  <text x="265" y="48">Preprocessing</text><text x="265" y="66">clip 1-99%, z-score</text>
+  <text x="465" y="48">Slice'y 2D .pt</text><text x="465" y="66">224×224, split po pacjencie</text>
+  <text x="665" y="48">Segmentacja</text><text x="665" y="66">U-Net / 3D / nnU-Net</text>
+  <text x="830" y="48">Metryki</text><text x="830" y="66">Dice, HD95, testy</text>
+  <text x="265" y="178">Wolumeny 3D .npy</text><text x="265" y="196">memmap, patche 96³</text>
+  <text x="465" y="178">Synteza modalności</text><text x="465" y="196">U-Net / GAN / dyfuzja</text>
+  <text x="665" y="178">Podmiana modalności</text><text x="665" y="196">w danych segmentacji</text>
+ </g>
+</svg>
+
+<h3>0.4 Notebooki jeden po drugim</h3>
+<table>
+<tr><th>Notebook</th><th>Co robi</th><th>Czego się tu uczysz</th></tr>
+<tr><td><code>01_dataset_generation</code></td><td>Rozpakowanie BraTS, split po pacjentach, eksport slice'ów 2D do plików <code>.pt</code></td><td>Preprocessing, wyciek danych (leakage), split</td></tr>
+<tr><td><code>02_training</code></td><td>Trening U-Net i Attention U-Net (2D), 30 epok</td><td>CNN, U-Net, Dice+CE, AdamW, cosine, metryki</td></tr>
+<tr><td><code>03_nnunet_2d</code></td><td>Baseline nnU-Net v2 na tym samym splicie</td><td>Samokonfigurujący się framework, uczciwe porównania</td></tr>
+<tr><td><code>04_modality_synthesis</code></td><td>U-Net generujący brakującą modalność (L1 + 1−SSIM)</td><td>Regresja obraz→obraz, SSIM/PSNR/MAE</td></tr>
+<tr><td><code>05_pix2pix_synthesis</code></td><td>pix2pix: generator + dyskryminator PatchGAN</td><td>GAN, strata adwersarialna</td></tr>
+<tr><td><code>06_3d_visualization</code></td><td>Rendering 3D guza (marching cubes)</td><td>Wolumeny, wizualizacja</td></tr>
+<tr><td><code>07_uncertainty_analysis</code></td><td>Entropia softmax vs błędy, AUROC, coverage</td><td>Niepewność, ROC, hipotezy</td></tr>
+<tr><td><code>08_unet3d</code></td><td>3D U-Net na patchach 96³ + sliding window, Wilcoxon 2D vs 3D</td><td>3D, inferencja okienkowa, statystyka</td></tr>
+<tr><td><code>09_synthetic_rare_classes</code></td><td>Inpainting GAN: syntetyczne ET/RC; warianty A, B, C, D</td><td>Projekt eksperymentu z kontrolą, GAN-inpainting</td></tr>
+<tr><td><code>10_tumour_transplant</code></td><td>Przeszczep prawdziwego guzu zamiast generatora (E, F)</td><td>Ablacja: czy winny jest generator?</td></tr>
+<tr><td><code>11_diffusion_synthesis</code></td><td>Warunkowa dyfuzja do syntezy brakującej modalności</td><td>DDPM/DDIM, EMA, v-prediction</td></tr>
+<tr><td><code>12_resvit_synthesis</code></td><td>Generator hybrydowy CNN + transformer (styl ResViT)</td><td>Attention, transformery</td></tr>
+</tbody></table>
+
+<h3>0.5 Najważniejsze wyniki do tej pory (żebyś widział, dokąd zmierza kurs)</h3>
+<table>
+<tr><th>Eksperyment</th><th>Wynik</th></tr>
+<tr><td>3D U-Net vs 2D U-Net (Dice globalny, test, notebook 08)</td><td>średnia po klasach 0,813 (3D) vs 0,788 (2D); czas na pacjenta 0,70 s vs 0,22 s</td></tr>
+<tr><td>Per pacjent, pacjenci z daną klasą (Dice)</td><td>WT 0,866 vs 0,838; TC 0,725 vs 0,700; ET 0,730 vs 0,704; RC 0,696 vs 0,672 (3D vs 2D)</td></tr>
+<tr><td>Entropia jako detektor błędów (notebook 07)</td><td>AUROC 0,958 (entropia) vs 0,968 (sama odległość od brzegu guza): entropia głównie wskazuje brzeg</td></tr>
+<tr><td>Dane syntetyczne dla ET i RC (notebooki 09–10)</td><td>żaden dodatkowy strumień nie poprawił ET/RC względem baseline'u A; GAN pogorszył RC; przeszczep prawdziwego guzu był neutralny</td></tr>
+</tbody></table>
+<div class="box"><span class="t">Dlaczego wyniki negatywne są wartościowe</span>
+<p>Duża część nauki o tym, <i>jak robić badania</i>, to umiejętność poprawnego sformułowania i zamknięcia eksperymentu, w którym hipoteza się nie sprawdziła. W tym kursie zobaczysz kilka takich przypadków (entropia, ML-owy selektor, dane syntetyczne z GAN-a) i nauczysz się, jak je rozpoznać i opisać.</p></div>
+
+<h3>0.6 Plan kursu</h3>
+<ol>
+<li>Rozdz. 1–3: fundamenty ML, sieci neuronowe, PyTorch.</li>
+<li>Rozdz. 4–5: konwolucje i obrazy medyczne (MRI, BraTS, preprocessing).</li>
+<li>Rozdz. 6–8: segmentacja 2D i 3D, metryki, statystyka.</li>
+<li>Rozdz. 9: niepewność i klasyczne ML (XGBoost) jako wnioski z eksperymentów.</li>
+<li>Rozdz. 10–13: synteza obrazów: regresja, GAN, transformery, dyfuzja.</li>
+<li>Rozdz. 14–15: eksperymenty z danymi syntetycznymi i plan dalszej pracy (brakująca modalność → segmentacja).</li>
+<li>Rozdz. 16: dobre praktyki, pułapki, słownik, literatura, quiz końcowy.</li>
+</ol>
+<button class="done-btn" data-ch="ch0">Oznacz jako przeczytany</button>
+</section>
+
+<!-- =============================================================== CH 1 -->
+<section class="chapter" id="ch1">
+<h2>1. Podstawy uczenia maszynowego</h2>
+
+<h3>1.1 Czym jest uczenie maszynowe</h3>
+<p>Klasyczne programowanie: Ty piszesz reguły, komputer stosuje je do danych i daje odpowiedzi. Uczenie maszynowe odwraca to: dajesz <b>dane i poprawne odpowiedzi</b>, a algorytm sam znajduje reguły. Reguła to funkcja \(f_{\theta }(x)\) z parametrami \(\theta\) (liczbami), a "uczenie" to dobieranie \(\theta\) tak, żeby \(f_{\theta }(x) \approx  y\) dla przykładów, które mamy.</p>
+<div class="eq">\[\theta^* = \arg\min_{\theta}\ \frac{1}{N}\sum_{i=1}^{N} L\big(f_\theta(x_i),\,y_i\big)\]</div>
+<p>Czytaj to tak: z wszystkich możliwych zestawów parametrów wybierz ten, który daje najmniejszą <b>średnią stratę</b> (loss) \(L\) na przykładach treningowych. Cały deep learning to różne wybory \(f\) (architektura sieci), \(L\) (funkcja straty) i sposobu minimalizacji (optymalizator).</p>
+
+<h3>1.2 Rodzaje uczenia</h3>
+<table>
+<tr><th>Rodzaj</th><th>Dane</th><th>Przykład</th><th>W projekcie</th></tr>
+<tr><td><b>Nadzorowane</b> (supervised)</td><td>pary (x, y)</td><td>klasyfikacja, regresja, segmentacja</td><td>segmentacja (x = 4 modalności, y = maska); synteza (x = 3 modalności, y = czwarta)</td></tr>
+<tr><td>Nienadzorowane</td><td>tylko x</td><td>klasteryzacja, redukcja wymiaru</td><td>(pośrednio: modele generatywne uczą się rozkładu x)</td></tr>
+<tr><td>Samonadzorowane</td><td>x, etykiety wyprowadzone z x</td><td>maskowanie fragmentów obrazu</td><td>inpainting w notebooku 09: wymazujemy guz, sieć ma go odtworzyć</td></tr>
+<tr><td>Ze wzmocnieniem</td><td>nagrody od środowiska</td><td>gry, roboty</td><td>nie dotyczy</td></tr>
+</tbody></table>
+
+<h3>1.3 Regresja i klasyfikacja: dwa podstawowe zadania</h3>
+<ul>
+<li><b>Regresja</b>: przewidujemy liczbę. Strata typowa: błąd średniokwadratowy (MSE) \((\hat y  - y)^2\) lub średni błąd bezwzględny (MAE, L1) \(|\hat y  - y|\). Synteza modalności to <b>regresja na poziomie piksela</b>: dla każdego piksela przewidujemy intensywność.</li>
+<li><b>Klasyfikacja</b>: przewidujemy kategorię. Strata typowa: entropia krzyżowa (cross-entropy). Segmentacja to <b>klasyfikacja na poziomie piksela</b>: dla każdego piksela wybieramy jedną z 5 klas.</li>
+</ul>
+
+<h3>1.4 Zbiory: trening, walidacja, test</h3>
+<p>Najważniejsza zasada praktyczna: <b>model ocenia się na danych, których nie widział przy uczeniu</b>. Dzielimy dane na trzy rozłączne zbiory:</p>
+<table>
+<tr><th>Zbiór</th><th>Do czego</th><th>Kiedy używasz</th></tr>
+<tr><td><b>Train</b></td><td>dopasowanie parametrów θ</td><td>w każdej iteracji</td></tr>
+<tr><td><b>Validation</b></td><td>wybór hiperparametrów, wybór najlepszej epoki, early stopping</td><td>po każdej epoce</td></tr>
+<tr><td><b>Test</b></td><td>końcowa, uczciwa ocena</td><td><b>raz</b>, na końcu</td></tr>
+</tbody></table>
+<div class="box proj"><span class="t">W Twoim projekcie</span>
+<p>Podział robi <code>src/brain_mri/data/split.py</code>: 70% / 15% / 15% <b>po pacjentach (subjects)</b>. Plik <code>data/data_splits.json</code> zapisuje podział, więc jest powtarzalny (<code>seed=42</code>). Po poprawce przecieku w zbiorze "no_leaks" jest 936 skanów train, 216 validate, 198 test.</p></div>
+
+<h4>Wyciek danych (data leakage): pułapka, w którą wpadł Twój projekt</h4>
+<p>Wyciek to sytuacja, w której informacja ze zbioru testowego dostaje się (nawet pośrednio) do treningu. Wtedy wynik jest zawyżony i nie przekłada się na prawdziwe użycie. W Twoich danych jeden pacjent ma kilka skanów (np. <code>BraTS-GLI-00463-100</code> i <code>-101</code>, czyli kilka badań w czasie). Gdyby skan -100 trafił do train, a -101 do test, sieć "widziałaby" tego pacjenta (jego anatomię, kształt czaszki, guz), więc test byłby zbyt łatwy. Dlatego funkcja <code>subject_id()</code> obcina przyrostek i dzieli po <b>osobach</b>:</p>
+<pre><code>def subject_id(scan_name: str) -> str:
+    """BraTS-GLI-00463-101 -> BraTS-GLI-00463"""
+    return scan_name.rsplit("-", 1)[0]
+
+subjects = sorted({subject_id(p.name) for p in patient_dirs})
+train_subjects, remaining = train_test_split(subjects, train_size=0.7, random_state=seed)
+val_subjects, test_subjects = train_test_split(remaining, train_size=0.5, random_state=seed)</code></pre>
+<p>Inny rodzaj wycieku: dzielenie <b>po slice'ach</b> zamiast po pacjentach. Sąsiednie plastry tego samego mózgu są niemal identyczne, więc losowy podział slice'ów da zbiór walidacyjny prawie taki sam jak treningowy.</p>
+<div class="box warn"><span class="t">Reguła</span><p>Jednostką podziału jest taka jednostka, która jest <b>niezależna</b> w realnym zastosowaniu. W medycynie to pacjent, nigdy slice, skan ani piksel.</p></div>
+
+<h3>1.5 Niedouczenie i przeuczenie</h3>
+<p>Wyobraź sobie punkty z szumem układające się wzdłuż krzywej. Zbyt prosty model (prosta linia) nie oddaje kształtu: <b>niedouczenie</b> (underfitting, duży błąd i na treningu, i na walidacji). Zbyt elastyczny model (wielomian wysokiego stopnia) przechodzi dokładnie przez każdy punkt, w tym szum: <b>przeuczenie</b> (overfitting, mały błąd na treningu, duży na walidacji).</p>
+<svg viewBox="0 0 700 220" width="100%" role="img" aria-label="Krzywe uczenia">
+ <g stroke="currentColor" fill="none" color="#6a6a64"><path d="M50 190 H670 M50 190 V20" stroke-width="1.2"/>
+  <path d="M50 40 C150 100 250 140 350 155 S560 170 660 172" stroke="#2a78d6" stroke-width="2.5"/>
+  <path d="M50 52 C150 108 230 135 320 140 S440 130 520 118 S620 92 660 82" stroke="#eb6834" stroke-width="2.5"/>
+  <path d="M320 20 V190" stroke-dasharray="5 4" stroke-width="1.2"/></g>
+ <g fill="currentColor" font-size="13" color="#444"><text x="60" y="210">liczba epok →</text><text x="12" y="32">strata</text>
+  <text x="560" y="165" fill="#2a78d6">train</text><text x="560" y="78" fill="#eb6834">walidacja</text><text x="326" y="34">tu zatrzymaj (best checkpoint)</text></g>
+</svg>
+<p>Krzywa walidacji zaczyna rosnąć, gdy model zaczyna zapamiętywać szum treningu. Dlatego w Twoim <code>Trainer</code> zapisywany jest <b>najlepszy checkpoint po walidacji</b>, a nie ostatni.</p>
+<h4>Jak ograniczać przeuczenie</h4>
+<ul>
+<li>więcej danych lub <b>augmentacja</b> (sztuczne przekształcenia danych: obrót, odbicie);</li>
+<li><b>regularyzacja</b>: weight decay (kara za duże wagi), dropout, normalizacja;</li>
+<li>prostszy model lub wcześniejsze zatrzymanie (early stopping);</li>
+<li>uczciwa walidacja, żeby w ogóle <i>zobaczyć</i> problem.</li>
+</ul>
+
+<h3>1.6 Obciążenie i wariancja (bias-variance)</h3>
+<p>Błąd modelu na nowych danych rozkłada się (w uproszczeniu) na <b>obciążenie</b> (model systematycznie się myli, bo jest za prosty), <b>wariancję</b> (wynik mocno zależy od konkretnej próbki treningowej i losowości) i szum nieusuwalny. Rosnąca elastyczność modelu zmniejsza obciążenie, ale zwiększa wariancję. W praktyce wariancję <i>widzisz</i> jako różnice między uruchomieniami z różnymi ziarnami losowymi (seed). Dlatego w eksperymentach 9–10 trenowałeś każdy wariant na dwóch ziarnach: różnica między ziarnami (np. ET 0,671 vs 0,697 dla samego A) bywa większa niż różnica między metodami.</p>
+
+<h3>1.7 Metryki i baseline'y</h3>
+<p><b>Baseline</b> to najprostsze sensowne rozwiązanie, z którym porównujesz swoje. Bez baseline'u liczba "Dice 0,81" nic nie znaczy. Przykłady z projektu:</p>
+<ul>
+<li>segmentacja: 2D U-Net jako baseline dla 3D U-Net;</li>
+<li>synteza T1CE: "skopiuj T1 jako T1CE" (zero uczenia) jako baseline dla generatora;</li>
+<li>dane syntetyczne: model trenowany tylko na prawdziwych danych (wariant A) oraz <b>kontrola B</b> (nadreprezentacja prawdziwych rzadkich plastrów);</li>
+<li>brakująca modalność: model 3-wejściowy trenowany bez tej modalności oraz model z losowym "wyłączaniem" modalności (modality dropout).</li>
+</ul>
+<div class="box"><span class="t">Zasada kontroli</span><p>Zawsze pytaj: <i>"co jeszcze mogło wywołać ten zysk?"</i> i zaprojektuj kontrolę, która tę alternatywę wyklucza. Wariant B z notebooka 9 powstał dokładnie z tego pytania: czy zysk z danych syntetycznych to efekt syntezy, czy tylko tego, że rzadkie klasy pojawiały się częściej w batchach.</p></div>
+
+<h3>1.8 Hiperparametry vs parametry</h3>
+<p><b>Parametry</b> uczą się z danych (wagi sieci). <b>Hiperparametry</b> ustawiasz Ty przed treningiem: współczynnik uczenia, rozmiar batcha, liczba epok, szerokość sieci (<code>base_features=64</code>), waga straty adwersarialnej (<code>λ=100</code>). Hiperparametry wybiera się na <b>walidacji</b>, nigdy na teście.</p>
+
+<h3>1.9 Klasyczne ML w pigułce (przyda się w rozdz. 9)</h3>
+<ul>
+<li><b>Regresja liniowa / logistyczna</b>: model \(\hat y  = w\cdot x + b\), ewentualnie z sigmoidą dla prawdopodobieństwa. To jest pojedynczy "neuron" bez ukrytych warstw.</li>
+<li><b>Drzewa decyzyjne</b>: ciąg pytań "czy cecha &gt; próg?"; szybkie, czytelne, ale łatwo się przeuczają.</li>
+<li><b>Lasy losowe i gradient boosting (XGBoost)</b>: wiele drzew uśrednionych lub dokładanych kolejno, każde poprawia błędy poprzednich. Świetne dla danych tabelarycznych (cechy w kolumnach).</li>
+<li><b>Sieci neuronowe</b>: najlepsze dla obrazów, dźwięku i tekstu, bo same uczą się cech z surowych danych.</li>
+</ul>
+<div class="box proj"><span class="t">W Twoim projekcie</span><p>XGBoost pojawił się w usuniętych eksperymentach (selektor bloków do poprawy segmentacji). Wniosek z tamtych eksperymentów: ML-owy selektor nie pobił prostych reguł. Szczegóły w rozdz. 9.</p></div>
+
+<h3>Ćwiczenia</h3>
+<div class="box ex"><span class="t">Ćwiczenie 1.1</span>
+<p>Masz 100 pacjentów, z których każdy ma po 3 skany. Losowo dzielisz <i>skany</i> na train/test w proporcji 80/20. Dlaczego wynik testu jest zawyżony i jak to naprawić?</p>
+<details><summary>Rozwiązanie</summary><p>Skany tej samej osoby trafiają do obu zbiorów, więc model "zna" anatomię osoby z testu. Naprawa: dzielić po pacjentach (np. 80 osób do train, 20 do test), a wszystkie skany osoby przypisać do jednego zbioru. W kodzie: <code>GroupShuffleSplit</code> z <code>groups=subject_id</code> albo ręczny podział listy identyfikatorów, jak w <code>split.py</code>.</p></details></div>
+<div class="box ex"><span class="t">Ćwiczenie 1.2</span>
+<p>Walidacyjny Dice rośnie przez 7 epok, potem maleje, a strata treningowa wciąż spada. Który checkpoint zapiszesz i co to oznacza?</p>
+<details><summary>Rozwiązanie</summary><p>Zapisujesz epokę 7 (najlepsza walidacja). Maleją wyniki walidacji przy malejącej stracie treningowej, czyli przeuczenie. W notebooku 02 najlepszy 2D U-Net miał właśnie epokę 7 (val Dice 0,8333).</p></details></div>
+
+<h3>Mini-quiz</h3>
+<details><summary>1. Do czego służy zbiór walidacyjny, a do czego testowy?</summary><p>Walidacyjny: wybór hiperparametrów i najlepszej epoki w trakcie pracy. Testowy: jednorazowa końcowa ocena. Jeśli decydujesz na teście, przestaje być uczciwy.</p></details>
+<details><summary>2. Czym różni się parametr od hiperparametru?</summary><p>Parametr uczy się z danych (wagi). Hiperparametr ustawia człowiek (lr, batch, liczba epok).</p></details>
+<details><summary>3. Dlaczego wariant B (kontrola) jest ważny w eksperymencie z danymi syntetycznymi?</summary><p>Odpowiada na pytanie, czy zysk wynika z syntezy, czy tylko ze zwiększenia udziału rzadkich klas. Bez niego nie da się przypisać przyczyny.</p></details>
+<button class="done-btn" data-ch="ch1">Oznacz jako przeczytany</button>
+</section>
+
+
+<!-- =============================================================== CH 2 -->
+<section class="chapter" id="ch2">
+<h2>2. Sieci neuronowe i jak się uczą</h2>
+
+<h3>2.1 Neuron</h3>
+<p>Sztuczny neuron robi trzy rzeczy: mnoży każde wejście przez wagę, sumuje, dodaje stałą (bias) i przepuszcza wynik przez nieliniową funkcję aktywacji:</p>
+<div class="eq">\[y=\varphi\big(w_1x_1+w_2x_2+\dots+w_nx_n+b\big)=\varphi(\mathbf{w}\cdot\mathbf{x}+b)\]</div>
+<p>Wagi \(w\) i bias \(b\) to parametry do nauczenia. Bez nieliniowości \(\varphi\) cała sieć byłaby jedną funkcją liniową (złożenie funkcji liniowych jest liniowe), więc nie nauczyłaby się niczego ciekawszego niż prosta lub płaszczyzna.</p>
+
+<h3>2.2 Funkcje aktywacji</h3>
+<table>
+<tr><th>Nazwa</th><th>Wzór</th><th>Uwagi</th><th>Gdzie u Ciebie</th></tr>
+<tr><td><b>ReLU</b></td><td>\(\mathrm{max}(0, x)\)</td><td>prosta, szybka; "martwe" neurony dla x&lt;0</td><td>wszystkie bloki <code>DoubleConv</code> w U-Net</td></tr>
+<tr><td>LeakyReLU</td><td>\(x gdy x>0, 0{,}2x gdy x\le 0\)</td><td>nie zeruje całkiem ujemnych</td><td>dyskryminator PatchGAN</td></tr>
+<tr><td>Sigmoida</td><td><span class="m">1/(1+e<sup>−x</sup>)</span></td><td>wynik 0..1; nasyca się</td><td>bramki uwagi (Attention U-Net)</td></tr>
+<tr><td>Tanh</td><td><span class="m">(e<sup>x</sup>−e<sup>−x</sup>)/(e<sup>x</sup>+e<sup>−x</sup>)</span></td><td>wynik −1..1</td><td>(nie używane; patrz niżej)</td></tr>
+<tr><td>SiLU / Swish</td><td>\(x\cdot \sigma (x)\)</td><td>gładka ReLU</td><td>generator ResViT, U-Net dyfuzyjny</td></tr>
+<tr><td>GELU</td><td>\(x\cdot \Phi (x)\)</td><td>standard w transformerach</td><td>MLP w bloku transformera</td></tr>
+<tr><td><b>Softmax</b></td><td><span class="m">e<sup>z<sub>i</sub></sup> / Σ<sub>j</sub> e<sup>z<sub>j</sub></sup></span></td><td>zamienia wektor liczb w rozkład prawdopodobieństwa (suma 1)</td><td>wyjście segmentacji (5 klas), wewnątrz CE i entropii</td></tr>
+</tbody></table>
+<div class="box proj"><span class="t">Dlaczego generator syntezy ma liniowe wyjście</span>
+<p>Obrazy po z-score mają wartości nieograniczone (T1CE od −4 do ok. 6, z długim prawym ogonem). <code>sigmoid</code> (0..1) lub <code>tanh</code> (−1..1) obcięłyby zakres, więc ostatnia warstwa to zwykła konwolucja 1×1 <b>bez aktywacji</b>. To jest dobry przykład na to, że wybór funkcji wyjściowej wynika z natury danych.</p></div>
+
+<h3>2.3 Warstwy i sieć wielowarstwowa (MLP)</h3>
+<p>Warstwa to wiele neuronów obok siebie: \(h = \varphi (W x + b)\), gdzie \(W\) to macierz wag. Sieć to złożenie warstw: \(f(x) = W_{3} \varphi (W_{2} \varphi (W_{1} x))\). Twierdzenie o uniwersalnej aproksymacji mówi, że sieć z jedną wystarczająco szeroką warstwą ukrytą może przybliżyć dowolną sensowną funkcję. Praktyka pokazuje, że <b>głębokie</b> sieci (wiele warstw) uczą się cech hierarchicznie i robią to wydajniej.</p>
+
+<h3>2.4 Funkcja straty</h3>
+<p>Strata mierzy, jak bardzo predykcja różni się od prawdy. Musi być <b>różniczkowalna</b>, bo uczymy się gradientem.</p>
+<table>
+<tr><th>Zadanie</th><th>Strata</th><th>Wzór</th></tr>
+<tr><td>regresja</td><td>MSE</td><td>\((1/N) \sum  (\hat y  - y)^2\)</td></tr>
+<tr><td>regresja</td><td>L1 / MAE</td><td>\((1/N) \sum  |\hat y  - y|\) (mniej wrażliwa na outliery)</td></tr>
+<tr><td>klasyfikacja</td><td>entropia krzyżowa</td><td>\(-\sum _{c} y_{c} \log  p_{c}\)</td></tr>
+<tr><td>segmentacja</td><td>Dice, Dice+CE</td><td>rozdz. 6.4</td></tr>
+<tr><td>GAN</td><td>binarna entropia krzyżowa dla dyskryminatora</td><td>rozdz. 11</td></tr>
+</tbody></table>
+<p><b>Entropia krzyżowa na przykładzie.</b> Piksel naprawdę należy do klasy 3 (ET). Sieć daje po softmaksie rozkład \(p = [0{,}05; 0{,}05; 0{,}10; 0{,}70; 0{,}10]\). Strata to \(-\log (0{,}70) \approx  0{,}357\). Gdyby sieć dała 0,99 klasie 3, strata wynosiłaby \(\approx  0{,}010\); przy 0,01 byłoby \(\approx  4{,}6\). Strata silnie karze pewne, błędne przewidywania.</p>
+
+<h3>2.5 Uczenie: gradient i spadek gradientu</h3>
+<p>Mamy stratę \(L(\theta )\) jako funkcję parametrów. Gradient \(\nabla L\) to wektor pochodnych cząstkowych: wskazuje kierunek najszybszego wzrostu straty. Idziemy więc <b>w przeciwną stronę</b>:</p>
+<div class="eq">\[\theta \leftarrow \theta-\eta\,\nabla_\theta L\]</div>
+<p>gdzie \(\eta\) (eta) to <b>współczynnik uczenia</b> (learning rate). Za mały: uczenie bardzo wolne. Za duży: skacze po dolinie, strata rośnie lub oscyluje. Poniżej możesz to sprawdzić na prostej funkcji.</p>
+
+<div class="demo" id="demo-gd">
+  <b>Demo: spadek gradientu dla L(w) = (w − 3)² + 0,3·sin(3w)</b><br>
+  <label>w początkowe <input id="gd-w0" type="range" min="-3" max="8" step="0.1" value="-2"></label>
+  <label>learning rate <input id="gd-lr" type="range" min="0.01" max="1.2" step="0.01" value="0.15"></label>
+  <label>kroki <input id="gd-n" type="range" min="1" max="60" step="1" value="25"></label>
+  <button id="gd-go">Uruchom</button>
+  <canvas id="gd-cv" width="760" height="260"></canvas>
+  <div class="out" id="gd-out"></div>
+</div>
+<p>Wypróbuj: <code>lr = 0,15</code> zbiega gładko; <code>lr ≈ 0,9</code> skacze; <code>lr &gt; 1</code> rozbiega się. Funkcja ma lokalne minima, więc punkt startowy też ma znaczenie. W prawdziwych sieciach jest miliony wymiarów, ale zasada ta sama.</p>
+
+<h3>2.6 Wsteczna propagacja (backpropagation)</h3>
+<p>Jak policzyć gradient straty po milionach wag? Regułą łańcuchową. Jeśli \(L = L(\hat y )\), \(\hat y  = \varphi (z)\), \(z = w x + b\), to:</p>
+<div class="eq">\[\frac{\partial L}{\partial w}=\frac{\partial L}{\partial \hat y}\cdot\frac{\partial \hat y}{\partial z}\cdot\frac{\partial z}{\partial w}\]</div>
+<p>Backprop liczy te iloczyny od końca sieci do początku, ponownie wykorzystując wyniki pośrednie. <b>Przejście w przód</b> (forward) liczy wyjście i zapamiętuje wartości pośrednie, <b>przejście wstecz</b> (backward) liczy gradienty. To właśnie robi w PyTorchu <code>loss.backward()</code>.</p>
+<h4>Przykład liczbowy</h4>
+<p>Jeden neuron bez aktywacji: \(\hat y  = w\cdot x\), \(x = 2\), \(y = 6\), start \(w = 1\), strata \(L = (\hat y  - y)^2\).</p>
+<ul>
+<li>forward: \(\hat y  = 2\), \(L = (2 - 6)^2  = 16\)</li>
+<li>backward: \(\partial L/\partial \hat y  = 2(\hat y  - y) = -8\), \(\partial \hat y /\partial w = x = 2\), więc \(\partial L/\partial w = -16\)</li>
+<li>krok z \(\eta  = 0{,}05\): \(w \leftarrow  1 - 0{,}05\cdot (-16) = 1{,}8\); nowe \(\hat y  = 3{,}6\), \(L = 5{,}76\). Strata spadła z 16 do 5,76 po jednym kroku.</li>
+</ul>
+
+<h3>2.7 Sieć od zera w NumPy (żebyś zobaczył, że to nie magia)</h3>
+<p>Mała sieć uczy się funkcji XOR (czego nie umie żaden model liniowy). Przeczytaj kod linijka po linijce.</p>
+<pre><code>import numpy as np
+rng = np.random.default_rng(0)
+
+X = np.array([[0,0],[0,1],[1,0],[1,1]], dtype=float)   # wejścia (4 przykłady)
+y = np.array([[0],[1],[1],[0]], dtype=float)           # XOR
+
+W1 = rng.normal(0, 1, (2, 8)); b1 = np.zeros((1, 8))   # warstwa ukryta: 8 neuronów
+W2 = rng.normal(0, 1, (8, 1)); b2 = np.zeros((1, 1))   # wyjście: 1 neuron
+
+sigmoid = lambda z: 1 / (1 + np.exp(-z))
+lr = 0.5
+for step in range(5000):
+    # forward
+    h = np.tanh(X @ W1 + b1)
+    p = sigmoid(h @ W2 + b2)
+    loss = np.mean((p - y) ** 2)
+    # backward (ręcznie, regułą łańcuchową)
+    dp  = 2 * (p - y) / len(X)
+    dz2 = dp * p * (1 - p)
+    dW2 = h.T @ dz2;  db2 = dz2.sum(0, keepdims=True)
+    dh  = dz2 @ W2.T
+    dz1 = dh * (1 - h ** 2)
+    dW1 = X.T @ dz1;  db1 = dz1.sum(0, keepdims=True)
+    # aktualizacja
+    W1 -= lr * dW1; b1 -= lr * db1
+    W2 -= lr * dW2; b2 -= lr * db2
+    if step % 1000 == 0:
+        print(step, round(loss, 4))
+print(np.round(p.ravel(), 2))   # powinno być ok. [0, 1, 1, 0]</code></pre>
+
+<h3>2.8 Optymalizatory</h3>
+<p>Zwykły spadek gradientu liczy gradient po całym zbiorze, co jest drogie. <b>Stochastyczny</b> spadek gradientu (SGD) liczy go na małym losowym podzbiorze (<b>mini-batch</b>), co jest szybkie i dodaje pożyteczny szum. Rozmiar batcha u Ciebie: 32 (2D), 2 (3D, bo patch 96³ jest duży), 8 (dyfuzja).</p>
+<table>
+<tr><th>Optymalizator</th><th>Idea</th><th>Kiedy</th></tr>
+<tr><td>SGD</td><td>\(\theta  \leftarrow  \theta  - \eta  g\)</td><td>proste, dobre z momentum, wymaga tuningu lr</td></tr>
+<tr><td>SGD + momentum</td><td>uśrednia gradienty w czasie (bezwładność); gładsza droga</td><td>klasyka dla CNN</td></tr>
+<tr><td><b>Adam</b></td><td>osobne tempo uczenia dla każdego parametru, na podstawie średniej gradientu \(m\) i jego kwadratu \(v\)</td><td>domyślny wybór; stabilny; GAN-y używają \(\beta_1 =0{,}5\)</td></tr>
+<tr><td><b>AdamW</b></td><td>Adam z poprawnie rozdzielonym <b>weight decay</b></td><td>Twoje segmentery i dyfuzja</td></tr>
+</tbody></table>
+<div class="eq">\[m\leftarrow\beta_1 m+(1-\beta_1)g\qquad v\leftarrow\beta_2 v+(1-\beta_2)g^2\qquad \theta\leftarrow\theta-\eta\,\frac{\hat m}{\sqrt{\hat v}+\varepsilon}\]</div>
+<p>Dzielenie przez \(\sqrt{\hat v}\) sprawia, że parametry z dużymi, zmiennymi gradientami robią mniejsze kroki, a z małymi, stabilnymi większe. <b>Weight decay</b> dodaje karę za duże wagi i działa jak regularyzacja: w AdamW każda waga jest dodatkowo zmniejszana o \(\eta \cdot \lambda \cdot \theta\).</p>
+<div class="box proj"><span class="t">W Twoim projekcie</span>
+<p>Segmentacja: <code>AdamW(lr=1e-4, weight_decay=1e-5)</code>. GAN (pix2pix): <code>Adam(lr=2e-4, betas=(0.5, 0.999))</code> to standardowa receptura GAN-ów (niższe β₁ stabilizuje grę generator-dyskryminator). Dyfuzja: <code>AdamW(lr=2e-4)</code> z rozgrzewką.</p></div>
+
+<h3>2.9 Harmonogram współczynnika uczenia (LR schedule)</h3>
+<p>Dobrze jest zaczynać z większym \(\eta\) i stopniowo go zmniejszać, bo na końcu chcemy precyzyjnie "wylądować" w minimum. Twój standard to <b>cosine annealing</b>:</p>
+<div class="eq">\[\eta_t=\eta_{\min}+\frac12\,(\eta_{\max}-\eta_{\min})\left(1+\cos\frac{\pi t}{T}\right)\]</div>
+<p>W logu notebooka 08: LR spada od <code>1.00e-04</code> w epoce 1 do <code>1.27e-06</code> w epoce 30. Dla dyfuzji dodajemy <b>warm-up</b>: pierwsze ~500 kroków LR rośnie liniowo od zera (duże kroki na początku, gdy wagi są losowe, potrafią zepsuć trening).</p>
+
+<h3>2.10 Normalizacja aktywacji</h3>
+<p>Wartości w głębokiej sieci potrafią dryfować (zbyt duże lub zbyt małe). Warstwy normalizacji centrują i skalują je, co przyspiesza i stabilizuje uczenie.</p>
+<table>
+<tr><th>Warstwa</th><th>Normalizuje po…</th><th>Plusy / minusy</th><th>U Ciebie</th></tr>
+<tr><td><b>BatchNorm</b></td><td>batchu (dla każdego kanału)</td><td>skuteczna; psuje się przy małym batchu; inne zachowanie train/eval</td><td>2D U-Net (batch 32)</td></tr>
+<tr><td><b>InstanceNorm</b></td><td>osobno każdy obraz i kanał</td><td>niezależna od batcha; typowa w GAN-ach i 3D</td><td>3D U-Net (batch 2), PatchGAN</td></tr>
+<tr><td><b>GroupNorm</b></td><td>grupy kanałów w obrazie</td><td>niezależna od batcha, stabilna</td><td>sieć dyfuzyjna, ResViT</td></tr>
+<tr><td><b>LayerNorm</b></td><td>wszystkie cechy jednego tokenu</td><td>standard w transformerach</td><td>bloki transformera</td></tr>
+</tbody></table>
+<div class="box warn"><span class="t">Błąd, który naprawdę zdarzył się w tym projekcie</span>
+<p>Generator ResViT najpierw zgłosił błąd <code>num_channels (3) must be divisible by num_groups (8)</code>: GroupNorm użyto na wejściu z 3 kanałami (3 modalności). Rozwiązanie: pierwsza warstwa to zwykła konwolucja <code>3 → 64</code>, a dopiero potem bloki z GroupNorm. Wniosek: GroupNorm wymaga, by liczba kanałów dzieliła się przez liczbę grup.</p></div>
+
+<h3>2.11 Dropout i inne regularyzacje</h3>
+<p><b>Dropout</b> losowo zeruje część aktywacji w trakcie treningu, zmuszając sieć do redundancji. W sieciach konwolucyjnych do obrazów jest używany rzadziej niż normalizacja i augmentacja. <b>Augmentacja</b> (obroty, skalowanie, odbicia, szum) zwiększa efektywną liczbę danych. W Twoim treningu 2D/3D nie ma augmentacji (świadoma decyzja dla porównywalności), a jest w wariancie B (obroty, skalowanie, odbicia rzadkich plastrów).</p>
+
+<h3>2.12 Inicjalizacja wag</h3>
+<p>Wagi startują losowo, ale w "rozsądnej" skali (He dla ReLU: wariancja \(2/n_{in}\)), by sygnał nie wygasał ani nie eksplodował. W sieciach resztkowych ostatnią warstwę bloku inicjuje się zerami, więc blok na początku jest tożsamością (zrobiono tak w sieci dyfuzyjnej: <code>nn.init.zeros_(self.conv2.weight)</code>).</p>
+
+<h3>2.13 Precyzja liczb: float32, bf16</h3>
+<p>Domyślnie liczby w sieci to 32-bitowe (float32). <b>bf16</b> (bfloat16) to 16-bitowy format z tym samym zakresem wykładnika co float32, ale mniejszą dokładnością. Trening w <b>mixed precision</b> (<code>torch.autocast(dtype=torch.bfloat16)</code>) przyspiesza (rdzenie tensorowe GPU) i zmniejsza zużycie pamięci mniej więcej o połowę. Straty i wrażliwe operacje liczy się w float32 (u Ciebie: <code>output.float()</code> przed funkcją straty). W przeciwieństwie do float16 bf16 zwykle nie wymaga skalowania gradientu (GradScaler).</p>
+
+<h3>Ćwiczenia</h3>
+<div class="box ex"><span class="t">Ćwiczenie 2.1</span>
+<p>Policz entropię krzyżową dla piksela klasy 2 (ED), jeśli softmax dał \(p = [0{,}1; 0{,}2; 0{,}6; 0{,}05; 0{,}05]\) (klasy 0..4).</p>
+<details><summary>Rozwiązanie</summary><p>Klasa 2 ma prawdopodobieństwo 0,6, więc \(L = -\ln(0{,}6) \approx  0{,}511\).</p></details></div>
+<div class="box ex"><span class="t">Ćwiczenie 2.2</span>
+<p>Wykonaj jeden krok gradientu dla \(\hat y  = w x\) z \(x = 3, y = 6, w = 1, \eta  = 0{,}02\), \(L = (\hat y  - y)^2\). Do jakiej wartości zmierza \(w\)?</p>
+<details><summary>Rozwiązanie</summary><p>ŷ = 3, \(\partial L/\partial w = 2(\hat y -y)x = 2\cdot (-3)\cdot 3 = -18\), \(w \leftarrow  1 + 0{,}02\cdot 18 = 1{,}36\). Idealne w to 2 (bo 2·3 = 6).</p></details></div>
+<div class="box ex"><span class="t">Ćwiczenie 2.3 (kod)</span>
+<p>W kodzie XOR zmień <code>lr</code> na 5 i na 0,001. Co się dzieje ze stratą i dlaczego?</p>
+<details><summary>Podpowiedź</summary><p>Przy 5 strata oscyluje albo rośnie (kroki za duże), przy 0,001 po 5000 krokach wciąż jest wysoka (kroki za małe). To ta sama obserwacja, co w demie spadku gradientu.</p></details></div>
+
+<h3>Mini-quiz</h3>
+<details><summary>1. Dlaczego sieć bez nieliniowych aktywacji jest bezużyteczna?</summary><p>Złożenie funkcji liniowych jest liniowe, więc cała sieć równa się jednemu przekształceniu liniowemu, niezależnie od liczby warstw.</p></details>
+<details><summary>2. Co robi weight decay?</summary><p>Zmniejsza wagi w każdym kroku (kara za duże wagi), co działa jako regularyzacja i ogranicza przeuczenie.</p></details>
+<details><summary>3. Dlaczego GAN-y używają β₁=0,5 w Adamie?</summary><p>Niższa bezwładność pierwszego momentu pomaga stabilizować grę dwóch sieci. To empiryczna receptura z DCGAN/pix2pix.</p></details>
+<button class="done-btn" data-ch="ch2">Oznacz jako przeczytany</button>
+</section>
+
+<!-- =============================================================== CH 3 -->
+<section class="chapter" id="ch3">
+<h2>3. PyTorch w praktyce</h2>
+
+<h3>3.1 Tensor</h3>
+<p>Tensor to wielowymiarowa tablica (jak <code>numpy.ndarray</code>), która może żyć na GPU i śledzić gradienty. Konwencja kształtów w obrazach 2D: <b>(B, C, H, W)</b> = batch, kanały, wysokość, szerokość. Dla 3D: <b>(B, C, D, H, W)</b>.</p>
+<pre><code>import torch
+x = torch.randn(32, 4, 224, 224)   # batch 32 slice'ów, 4 modalności, 224×224
+print(x.shape, x.dtype, x.device)   # torch.Size([32, 4, 224, 224]) float32 cpu
+x = x.to("cuda")                    # przenieś na GPU
+x.mean(dim=(2, 3)).shape            # średnia po H i W -> (32, 4)</code></pre>
+<div class="box proj"><span class="t">W projekcie</span>
+<p>Jeden slice na dysku to plik <code>.pt</code> z kluczami <code>image</code> (4, 224, 224, float32), <code>mask</code> (224, 224, int64), <code>patient_id</code>, <code>z_idx</code>. DataLoader układa je w batch: <code>images (32, 4, 224, 224)</code>, <code>masks (32, 224, 224)</code>.</p></div>
+
+<h3>3.2 Autograd</h3>
+<p>PyTorch buduje graf obliczeń w trakcie przejścia w przód i potrafi automatycznie policzyć gradienty.</p>
+<pre><code>w = torch.tensor(1.0, requires_grad=True)
+x, y = torch.tensor(2.0), torch.tensor(6.0)
+loss = (w * x - y) ** 2
+loss.backward()
+print(w.grad)         # tensor(-16.)  (zgadza się z ręcznym obliczeniem z rozdz. 2.6)
+with torch.no_grad(): # wyłącz śledzenie (inferencja, walidacja)
+    w -= 0.05 * w.grad</code></pre>
+
+<h3>3.3 nn.Module: sieć jako klasa</h3>
+<pre><code>import torch.nn as nn
+
+class TinyCNN(nn.Module):
+    def __init__(self, in_ch=4, n_classes=5):
+        super().__init__()
+        self.body = nn.Sequential(
+            nn.Conv2d(in_ch, 16, 3, padding=1), nn.BatchNorm2d(16), nn.ReLU(),
+            nn.Conv2d(16, 16, 3, padding=1),    nn.BatchNorm2d(16), nn.ReLU(),
+        )
+        self.head = nn.Conv2d(16, n_classes, 1)       # logity klas dla każdego piksela
+
+    def forward(self, x):                              # x: (B, 4, H, W)
+        return self.head(self.body(x))                 # (B, 5, H, W)
+
+net = TinyCNN()
+print(sum(p.numel() for p in net.parameters()))        # liczba parametrów</code></pre>
+<p>Parametry sieci to wszystko, co zadeklarujesz jako <code>nn.Conv2d</code>, <code>nn.Linear</code>, <code>nn.Parameter</code> itd. <code>net.parameters()</code> przekazujesz optymalizatorowi.</p>
+
+<h3>3.4 Dataset i DataLoader</h3>
+<p><code>Dataset</code> opisuje, jak wczytać <i>jeden</i> przykład (<code>__len__</code>, <code>__getitem__</code>). <code>DataLoader</code> składa przykłady w batche, miesza je i ładuje równolegle w kilku procesach (<code>num_workers</code>).</p>
+<pre><code>from torch.utils.data import Dataset, DataLoader
+
+class BratsDataset(Dataset):
+    def __init__(self, split_dir):
+        self.files = sorted(Path(split_dir).rglob("*.pt"))
+    def __len__(self):
+        return len(self.files)
+    def __getitem__(self, i):
+        d = torch.load(self.files[i], weights_only=True)
+        return d["image"], d["mask"]
+
+loader = DataLoader(BratsDataset(train_dir), batch_size=32, shuffle=True,
+                    num_workers=2, pin_memory=True, drop_last=True)</code></pre>
+<div class="box warn"><span class="t">Pułapki Windows i wydajności, które wystąpiły w tym projekcie</span>
+<ul>
+<li><b>Klasa datasetu musi być w importowalnym module</b> (u Ciebie <code>src/brain_mri/data/...</code>), a nie zdefiniowana w komórce notebooka. Na Windowsie procesy robocze startują metodą <i>spawn</i> i muszą móc zaimportować klasę (inaczej błąd serializacji). Dlatego klasy datasetów są w <code>src/</code>.</li>
+<li><code>num_workers=0</code>, jeśli są błędy wieloprocesowe.</li>
+<li><b>Dysk ma znaczenie.</b> Dysk HDD/RAID jest za wolny do losowego czytania patchy, więc wolumeny 3D są na NVMe (<code>D:\brats_volumes_no_leaks</code>) jako pliki <code>.npy</code> czytane przez <b>memmap</b> (czytasz tylko potrzebny fragment pliku).</li>
+<li><code>pin_memory=True</code> przyspiesza transfer CPU→GPU.</li>
+<li>Każdy worker ma własny generator losowy; w datasetach losowych (patche, augmentacje) trzeba go inicjować leniwie na proces (patrz <code>BratsPatchDataset._get_rng</code>).</li>
+</ul></div>
+
+<h3>3.5 Pętla treningowa</h3>
+<p>Pięć kroków, które powtarzasz dla każdego batcha:</p>
+<pre><code>model.train()
+for images, masks in loader:
+    images, masks = images.to(device), masks.to(device)
+    optimizer.zero_grad(set_to_none=True)          # 1. zeruj stare gradienty
+    with torch.autocast("cuda", dtype=torch.bfloat16):
+        outputs = model(images)                     # 2. forward
+        loss = criterion(outputs, masks)            # 3. strata
+    loss.backward()                                 # 4. gradienty (backprop)
+    optimizer.step()                                # 5. aktualizacja wag
+scheduler.step()                                    # po epoce: zmień lr</code></pre>
+<p>Walidacja to ten sam kod bez kroków 1, 4, 5, z <code>model.eval()</code> i <code>torch.no_grad()</code>. <code>eval()</code> przełącza BatchNorm w tryb "używaj zapamiętanych statystyk" i wyłącza dropout.</p>
+<div class="box proj"><span class="t">W projekcie</span>
+<p>To jest dokładnie <code>Trainer.train_epoch()</code> i <code>validate_epoch()</code> w <code>src/brain_mri/training/trainer.py</code>. Dodatkowo <code>fit()</code> wypisuje metryki, steruje schedulerem i zapisuje <b>najlepszy</b> checkpoint po walidacyjnym Dice (<code>best_unet.pt</code> itd.). Inne trenery (<code>SynthesisTrainer</code>, <code>Pix2PixTrainer</code>, <code>DiffusionTrainer</code>) zachowują ten szkielet, zmieniając tylko stratę i walidację.</p></div>
+
+<h3>3.6 GPU i pamięć</h3>
+<p>Pamięć GPU zużywają: parametry, gradienty, stany optymalizatora (Adam trzyma dwa dodatkowe tensory na parametr) i <b>aktywacje</b> zapamiętane do backpropa. Aktywacje rosną liniowo z rozmiarem batcha i kwadratowo z rozdzielczością obrazu.</p>
+<div class="box warn"><span class="t">Pomiar z projektu: batch 16 nie mieścił się dla dyfuzji</span>
+<p>Sieć dyfuzyjna (63 M parametrów) przy batchu 16 miała szczytowe zużycie pamięci 21,8 GB na karcie 16 GB. Windows wtedy "wylewa" pamięć GPU do pamięci współdzielonej (RAM), co działa, ale <b>kilkanaście razy wolniej</b>: krok trwał 8 s zamiast ok. 0,5 s. Przy batchu 8 szczyt wynosił 11,5 GB i krok 0,26 s. Wniosek: patrz na szczytowe zużycie (<code>torch.cuda.max_memory_allocated()</code>), a nie tylko na to, czy program się uruchomił.</p></div>
+<ul>
+<li><code>memory_format=torch.channels_last</code>: inny układ pamięci tensora, szybszy dla konwolucji na nowych GPU.</li>
+<li><code>torch.backends.cudnn.benchmark = True</code>: cuDNN testuje algorytmy i wybiera najszybszy (przy stałych rozmiarach wejścia).</li>
+<li>Gradient accumulation i gradient checkpointing to techniki na zmniejszenie pamięci kosztem czasu.</li>
+</ul>
+
+<h3>3.7 Checkpointy, powtarzalność</h3>
+<pre><code>torch.save({"epoch": e, "model_state_dict": model.state_dict(),
+            "optimizer_state_dict": optimizer.state_dict(),
+            "best_dice": best}, "best_unet.pt")
+
+ckpt = torch.load("best_unet.pt", map_location=device, weights_only=True)
+model.load_state_dict(ckpt["model_state_dict"])</code></pre>
+<p><b>Powtarzalność</b>: ustaw ziarna (<code>torch.manual_seed</code>, <code>np.random.seed</code>), ale pamiętaj, że niektóre operacje GPU są niedeterministyczne. Dlatego raportuj wyniki dla kilku ziaren (u Ciebie dwa) i podawaj rozrzut.</p>
+<p><b>Wznawianie treningu</b> (dyfuzja trwa godzinami): zapisuj stan po każdej epoce (model, EMA, optymalizator, krok, historia) i umożliwiaj kontynuację. W <code>DiffusionTrainer</code> jest to plik <code>*.last.pt</code> i flaga <code>resume</code>.</p>
+
+<h3>3.8 Sprawdzanie kształtów: nawyk numer jeden</h3>
+<p>Większość błędów w deep learningu to złe kształty. Przed treningiem zawsze sprawdź jedną porcję danych: <code>x.shape</code>, zakres wartości, typ, <code>y.unique()</code>, wynik <code>model(x).shape</code>, a także czy strata na jednym małym batchu da się doprowadzić do prawie zera (test "overfit one batch"): jeśli nie, coś jest zepsute w kodzie.</p>
+
+<h3>Ćwiczenia</h3>
+<div class="box ex"><span class="t">Ćwiczenie 3.1</span>
+<p>Zbuduj <code>TinyCNN</code>, przepuść losowy tensor <code>(2, 4, 64, 64)</code> i sprawdź, że wyjście ma kształt <code>(2, 5, 64, 64)</code>. Policz liczbę parametrów ręcznie dla pierwszej konwolucji.</p>
+<details><summary>Rozwiązanie</summary><p>Pierwsza konwolucja: 4 kanały wejścia × 16 kanałów wyjścia × 3×3 = 576 wag + 16 biasów = 592 parametry. BatchNorm ma po 2 parametry na kanał (γ, β) = 32 w pierwszym bloku.</p></details></div>
+<div class="box ex"><span class="t">Ćwiczenie 3.2 (overfit one batch)</span>
+<p>Weź jeden batch (8 slice'ów) z Twojego datasetu i trenuj <code>UNet</code> tylko na nim przez 100 kroków. Co powinno się stać ze stratą i co to mówi o poprawności kodu?</p>
+<details><summary>Rozwiązanie</summary><p>Strata powinna spaść bardzo nisko (sieć zapamiętuje batch). Jeśli nie spada, błąd jest w kodzie (etykiety, kształty, strata, lr), a nie w danych czy mocy modelu.</p></details></div>
+<h3>Mini-quiz</h3>
+<details><summary>1. Dlaczego klasy datasetów muszą być w pliku .py, a nie w notebooku (na Windowsie)?</summary><p>Worker DataLoadera startuje jako nowy proces (spawn) i musi zaimportować klasę. Klasa zdefiniowana w komórce notebooka nie jest importowalna.</p></details>
+<details><summary>2. Co robi <code>model.eval()</code>?</summary><p>Przełącza warstwy takie jak BatchNorm i Dropout w tryb inferencji (stałe statystyki, brak losowego zerowania). Nie wyłącza gradientów; do tego służy <code>torch.no_grad()</code>.</p></details>
+<button class="done-btn" data-ch="ch3">Oznacz jako przeczytany</button>
+</section>
+
+
+<!-- =============================================================== CH 4 -->
+<section class="chapter" id="ch4">
+<h2>4. Konwolucje i sieci konwolucyjne (CNN)</h2>
+
+<h3>4.1 Obraz jako liczby</h3>
+<p>Szary obraz to macierz liczb <span class="m">H × W</span>. Slice MRI u Ciebie ma 4 takie macierze (cztery modalności) ułożone jako kanały: tensor <span class="m">4 × 224 × 224</span> = ponad 200 tysięcy liczb. Sieć w pełni połączona (MLP) potrzebowałaby osobnej wagi dla każdej pary (piksel, neuron), co daje miliardy parametrów i ignoruje to, że sąsiednie piksele są powiązane. Sieci konwolucyjne wykorzystują dwie obserwacje o obrazach:</p>
+<ul>
+<li><b>Lokalność</b>: cechy (krawędź, plama) zależą od małego otoczenia piksela;</li>
+<li><b>Niezmienniczość względem przesunięcia</b>: guz jest guzem, niezależnie od tego, czy jest po lewej, czy po prawej. Ten sam detektor cechy można więc zastosować w każdym miejscu.</li>
+</ul>
+
+<h3>4.2 Konwolucja 2D</h3>
+<p>Mały filtr (kernel), np. <span class="m">3×3</span>, przesuwa się po obrazie. W każdym położeniu mnoży się go element po elemencie z fragmentem obrazu i sumuje wyniki, co daje jeden piksel mapy cech:</p>
+<div class="eq">\[(I * K)(i,j)=\sum_a\sum_b I(i+a,\,j+b)\cdot K(a,b)\]</div>
+<p>(Formalnie w sieciach neuronowych jest to korelacja krzyżowa, ale wszyscy mówią "konwolucja".) Wagi filtra to <b>uczone parametry</b>; ten sam filtr jest używany w całym obrazie (<b>współdzielenie wag</b>), dlatego warstwa konwolucyjna ma mało parametrów.</p>
+
+<div class="demo" id="demo-conv">
+  <b>Demo: jak filtr 3×3 zmienia obraz</b><br>
+  <label>Filtr
+   <select id="cv-k">
+    <option value="id">tożsamość</option>
+    <option value="blur">rozmycie (średnia 3×3)</option>
+    <option value="edgex">krawędź pionowa (Sobel X)</option>
+    <option value="edgey">krawędź pozioma (Sobel Y)</option>
+    <option value="sharp">wyostrzanie</option>
+    <option value="lap">Laplace (wykrywanie plam)</option>
+   </select></label>
+  <canvas id="cv-in" width="200" height="200"></canvas> →
+  <canvas id="cv-out" width="200" height="200"></canvas>
+  <div class="out" id="cv-info"></div>
+</div>
+<p>Pierwsze warstwy prawdziwych sieci uczą się filtrów podobnych do powyższych (krawędzie, kontrasty), głębsze łączą je w coraz bardziej złożone wzory (tekstura guza, kształt komory mózgu). Sieć sama dobiera filtry tak, by zmniejszały stratę.</p>
+
+<h3>4.3 Parametry konwolucji</h3>
+<table>
+<tr><th>Parametr</th><th>Znaczenie</th><th>Przykład w U-Net</th></tr>
+<tr><td>kernel size</td><td>rozmiar filtra</td><td>3×3 (konwolucje), 2×2 (transponowane), 1×1 (wyjście)</td></tr>
+<tr><td>padding</td><td>dodanie ramki zer wokół obrazu</td><td>1 przy kernelu 3: rozmiar obrazu się nie zmienia ("same")</td></tr>
+<tr><td>stride</td><td>skok filtra</td><td>2 w <code>MaxPool2d(2)</code> i w konwolucji zmniejszającej rozdzielczość</td></tr>
+<tr><td>dilation</td><td>"dziury" w filtrze, większe pole widzenia</td><td>(nie używane)</td></tr>
+<tr><td>kanały wej./wyj.</td><td>ile map cech wchodzi/wychodzi</td><td>4→64, 64→128, …</td></tr>
+</tbody></table>
+<p><b>Rozmiar wyjścia</b> (jeden wymiar): \(\mathrm{out} = ⌊(n + 2p - k) / s⌋ + 1\). Dla \(n=224, k=3, p=1, s=1\): \(\mathrm{out} = (224 + 2 - 3)/1 + 1 = 224\). Dla \(s=2\): \(\mathrm{out} = ⌊(224 + 2 - 3)/2⌋ + 1 = 112\).</p>
+<p><b>Liczba parametrów</b> warstwy konwolucyjnej: \(C_{in} \cdot  C_{\mathrm{out}} \cdot  k \cdot  k (+ C_{\mathrm{out}} \text{ biasów})\). Dla pierwszej konwolucji U-Net (<span class="m">4→64, 3×3</span>): \(4\cdot 64\cdot 9 = 2304\) (bez biasu, bo następuje BatchNorm).</p>
+
+<h3>4.4 Pooling i rozdzielczość</h3>
+<p><b>MaxPooling 2×2</b> bierze maksimum z okna 2×2 i zmniejsza obraz dwukrotnie w każdym wymiarze: 224 → 112 → 56 → 28 → 14. Skutki: (1) mniej obliczeń, (2) większe <b>pole recepcyjne</b> (receptive field), czyli fragment wejścia, od którego zależy jeden neuron, (3) pewna niezmienniczość względem drobnych przesunięć.</p>
+<p>Pole recepcyjne rośnie z głębokością: dwie konwolucje 3×3 widzą już 5×5, trzy widzą 7×7. Po poolingu każdy piksel mapy reprezentuje 2×2 oryginalnych pikseli, więc kolejne konwolucje 3×3 "widzą" coraz większy kontekst. To dlatego U-Net potrafi wiedzieć, że "tu jest guz", a nie tylko "tu jest jasna plama".</p>
+
+<h3>4.5 Powiększanie obrazu: upsampling</h3>
+<table>
+<tr><th>Metoda</th><th>Opis</th><th>Użycie</th></tr>
+<tr><td>Nearest / bilinear</td><td>zwykłe powiększenie interpolacją (bez uczenia)</td><td>U-Net dyfuzyjny i ResViT (potem konwolucja)</td></tr>
+<tr><td><b>Transposed conv</b> (ConvTranspose2d)</td><td>uczona operacja powiększająca; "odwrotność" konwolucji ze stride 2</td><td>U-Net (<code>up1..up4</code>)</td></tr>
+</tbody></table>
+<p>Transponowana konwolucja ze stride 2 i kernelem 2×2 zamienia wejście <span class="m">C×H×W</span> w <span class="m">C'×2H×2W</span>. Czasami zostawia charakterystyczne artefakty "szachownicy" (checkerboard), dlatego niektóre sieci wolą interpolację + konwolucję.</p>
+
+<h3>4.6 Konwolucja 1×1 i skip connections</h3>
+<ul>
+<li><b>1×1</b>: łączy kanały w każdym pikselu niezależnie (jak mała warstwa w pełni połączona na kanałach). Używana do zmiany liczby kanałów, np. wyjście segmentacji <span class="m">64 → 5</span>.</li>
+<li><b>Skip connection</b> (połączenie omijające): wynik wcześniejszej warstwy jest doklejany (konkatenacja, U-Net) lub dodawany (residual, ResNet) do późniejszej. Niesie detale z wysokiej rozdzielczości do dekodera i ułatwia przepływ gradientu.</li>
+</ul>
+
+<h3>4.7 Konwolucja 3D</h3>
+<p>Filtr jest sześcianem <span class="m">3×3×3</span> przesuwanym po objętości, więc uczy się wzorców w trzech wymiarach (np. jak guz przedłuża się między plastrami). Cena: liczba parametrów i obliczeń rośnie ok. \(k\) razy (27 zamiast 9 wag na kanał) i pamięć aktywacji sześciennie z rozmiarem patcha. Dlatego 3D U-Net w projekcie ma <code>base_features=32</code> (22,6 M parametrów) zamiast 64 i pracuje na patchach \(96^3\), a nie na całym wolumenie.</p>
+
+<h3>4.8 Dlaczego U-Net ma 31 mln parametrów</h3>
+<p>Rozbij na poziomy: enkoder 64-128-256-512, "dno" 1024, dekoder symetryczny. Najwięcej wag mają głębokie poziomy (1024×512×3×3 ≈ 4,7 M w jednej konwolucji). Płytkie poziomy mają mało parametrów, ale pracują na dużych mapach (224×224), więc zużywają dużo <b>obliczeń i pamięci aktywacji</b>. Liczba parametrów i koszt obliczeń to dwie różne rzeczy.</p>
+
+<h3>Ćwiczenia</h3>
+<div class="box ex"><span class="t">Ćwiczenie 4.1</span>
+<p>Wejście 96×96, konwolucja \(k=3, p=0, s=1\). Jaki rozmiar wyjścia? A przy \(k=3, p=1, s=2\)?</p>
+<details><summary>Rozwiązanie</summary><p>Pierwsza: (96 − 3)/1 + 1 = 94. Druga: ⌊(96 + 2 − 3)/2⌋ + 1 = ⌊47,5⌋ + 1 = 48.</p></details></div>
+<div class="box ex"><span class="t">Ćwiczenie 4.2</span>
+<p>Policz parametry konwolucji 3D <span class="m">4 → 32, 3×3×3</span> (z biasem) oraz konwolucji 2D <span class="m">4 → 64, 3×3</span> (z biasem).</p>
+<details><summary>Rozwiązanie</summary><p>3D: 4·32·27 + 32 = 3456 + 32 = 3488. 2D: 4·64·9 + 64 = 2304 + 64 = 2368.</p></details></div>
+<div class="box ex"><span class="t">Ćwiczenie 4.3</span>
+<p>Ile razy zmniejszysz 224×224 czterema poolingami 2×2 i jaki wymiar ma "dno"? Dlaczego rozmiar wejścia musi być podzielny przez 16?</p>
+<details><summary>Rozwiązanie</summary><p>224/16 = 14, więc dno ma 14×14. Cztery pooling po 2 dają dzielnik 16; gdyby rozmiar nie dzielił się przez 16, któryś pooling dałby ułamek, a konkatenacja ze skipem miałaby niezgodne wymiary. Stąd w repo: patch 96 (6×16) i obrazy 224 (14×16).</p></details></div>
+<h3>Mini-quiz</h3>
+<details><summary>1. Co oznacza "współdzielenie wag" w konwolucji?</summary><p>Ten sam filtr jest stosowany w każdym miejscu obrazu, więc liczba parametrów nie zależy od rozmiaru obrazu, a sieć wykrywa cechę niezależnie od położenia.</p></details>
+<details><summary>2. Po co skip connections w U-Necie?</summary><p>Przenoszą szczegóły przestrzenne z enkodera do dekodera (pooling je gubi) i ułatwiają przepływ gradientu.</p></details>
+<button class="done-btn" data-ch="ch4">Oznacz jako przeczytany</button>
+</section>
+
+<!-- =============================================================== CH 5 -->
+<section class="chapter" id="ch5">
+<h2>5. Dane: MRI, BraTS 2024 i przygotowanie danych</h2>
+
+<h3>5.1 MRI w pigułce</h3>
+<p>Rezonans magnetyczny mierzy sygnał z jąder wodoru w tkankach w silnym polu magnetycznym. Zmieniając parametry sekwencji, uzyskuje się obrazy, w których różne tkanki mają różny kontrast. To są <b>modalności</b> (sekwencje) i każda mówi coś innego:</p>
+<table>
+<tr><th>Modalność (BraTS)</th><th>Nazwa pliku</th><th>Co pokazuje</th></tr>
+<tr><td><b>T1</b> (T1n, natywna)</td><td><code>*-t1n</code></td><td>anatomia; istota biała jasna, szara ciemniejsza, płyn ciemny</td></tr>
+<tr><td><b>T1CE</b> (T1c, z kontrastem)</td><td><code>*-t1c</code></td><td>T1 po podaniu gadolinu; zaburzenia bariery krew-mózg i naczynia świecą. Definiuje <b>guz wzmacniający się (ET)</b></td></tr>
+<tr><td><b>T2</b> (T2w)</td><td><code>*-t2w</code></td><td>płyny jasne: obrzęk, komory</td></tr>
+<tr><td><b>FLAIR</b> (T2f)</td><td><code>*-t2f</code></td><td>jak T2, ale z wytłumionym sygnałem płynu mózgowo-rdzeniowego; świetnie widać obrzęk wokół guza</td></tr>
+</tbody></table>
+<p>Kolejność kanałów w projekcie (z <code>configs/data_config.yaml</code>): <b>T1, T1CE, T2, FLAIR</b> (indeksy 0–3). Warto ją pamiętać, bo <code>ModalitySynthesisDataset</code> wybiera kanał docelowy po tym indeksie.</p>
+<div class="box"><span class="t">Dlaczego brakująca modalność to realny problem</span>
+<p>W praktyce klinicznej brakuje czasem sekwencji (pacjent nie dostał kontrastu, skan jest zniekształcony, krótszy protokół). Segmentacja uczona na czterech modalnościach pogarsza się, gdy jedna zniknie. Stąd pomysł syntezy brakującej modalności z pozostałych trzech (rozdz. 10–13).</p></div>
+
+<h3>5.2 Wolumen 3D, voxel, NIfTI</h3>
+<p>Skan MRI to <b>wolumen</b> 3D: siatka <b>voxeli</b> (piksele 3D). Standardowo w BraTS 240×240×155 voxeli po 1 mm³ (rozdzielczość izotropowa 1 mm). Plik <code>.nii.gz</code> (format <b>NIfTI</b>) zawiera tablicę liczb i macierz położenia w przestrzeni. Wczytuje się go biblioteką <code>nibabel</code>:</p>
+<pre><code>import nibabel as nib
+vol = nib.load("BraTS-GLI-00005-100-t1c.nii.gz").get_fdata(dtype="float32")
+print(vol.shape)    # (240, 240, 155)  -> osie (x, y, z)</code></pre>
+<p>Plastry osiowe (axial) to przekroje po osi z (od stóp do głowy): <code>vol[..., z]</code>. Objętość guza liczy się w mL: 1000 voxeli po 1 mm³ = 1 mL.</p>
+
+<h3>5.3 BraTS 2024, zadanie "post-treatment glioma"</h3>
+<p>Dane pochodzą z konkursu BraTS 2024; organizatorzy opisują je w pracy przeglądowej (arXiv 2405.18368). Każdy przypadek ma 4 sekwencje i ręcznie zatwierdzoną maskę. Etykiety:</p>
+<table>
+<tr><th>Etykieta</th><th>Skrót</th><th>Znaczenie</th><th>Rzadkość</th></tr>
+<tr><td>0</td><td>BG</td><td>tło i zdrowa tkanka</td><td>dominuje</td></tr>
+<tr><td>1</td><td>NCR / NETC</td><td>rdzeń nieulegający wzmocnieniu (martwica)</td><td></td></tr>
+<tr><td>2</td><td>ED / SNFH</td><td>obrzęk wokół guza (hiperintensywność FLAIR)</td><td></td></tr>
+<tr><td>3</td><td>ET</td><td>tkanka wzmacniająca się po kontraście</td><td><b>rzadka</b> (ok. 0,15% voxeli)</td></tr>
+<tr><td>4</td><td>RC</td><td>jama pooperacyjna (resection cavity), nowa w BraTS 2024</td><td><b>rzadka</b> (ok. 0,17% voxeli)</td></tr>
+</tbody></table>
+<p>Oficjalne <b>regiony</b> oceny to złożenia etykiet: <b>WT</b> (whole tumour) = 1+2+3, <b>TC</b> (tumour core) = 1+3, <b>ET</b> = 3, <b>RC</b> = 4 (dokładnie tak jak w <code>region_metrics.py</code>).</p>
+<div class="box proj"><span class="t">Liczby z Twoich danych (próbka treningowa)</span>
+<p>Slice z ET (≥ 30 px): ok. 21,7% slice'ów; slice z RC: ok. 19,8%; udział voxeli: ET 0,15%, RC 0,17%. Cały podział po pacjentach (subjects): 936 skanów train, 216 validate, 198 test. Rozmiary zbiorów slice'ów (no_leaks): train 133 007, validate 30 922. Rzadkość klas to główny powód eksperymentów 9–10.</p></div>
+
+<h3>5.4 Dlaczego trzeba normalizować intensywność</h3>
+<p>Intensywności MRI nie mają jednostek fizycznych: ta sama tkanka potrafi mieć wartość 300 w jednym skanerze i 3000 w innym. Sieć uczona na surowych wartościach nauczyłaby się cech skanera, a nie tkanki. Dlatego każdą modalność każdego pacjenta normalizujemy osobno. Twój pipeline robi to w dwóch krokach (<code>preprocessing.py</code>):</p>
+<ol>
+<li><b>Przycięcie percentyli (clip 1–99%) w mózgu</b>: ekstremalne wartości (artefakty, bardzo jasne naczynia) są ucinane do 1. i 99. percentyla. Dzięki temu pojedyncze skrajne voxele nie dominują skali.</li>
+<li><b>Z-score w mózgu</b>: odjęcie średniej i dzielenie przez odchylenie standardowe, liczone tylko po voxelach mózgu (\(> 0\) w surowych danych).</li>
+</ol>
+<div class="eq">\[x'=\frac{x-\mu_{\text{mózg}}}{\sigma_{\text{mózg}}+\varepsilon}\]</div>
+<pre><code>def z_score_normalise(volume, epsilon=1e-8):
+    mask = volume > 0                          # mózg = niezerowe voxele
+    out = np.zeros_like(volume, dtype=np.float32)
+    if not mask.any():
+        return out                             # pusty wolumen: same zera
+    mean, std = volume[mask].mean(), volume[mask].std()
+    out[mask] = (volume[mask] - mean) / (std + epsilon)
+    return out                                 # tło zostaje DOKŁADNIE 0.0</code></pre>
+<p><b>Przykład liczbowy.</b> Mózg ma voxele \([100, 200, 300]\) i tło 0. Średnia 200, odchylenie std (populacyjne) \(\approx  81{,}6\). Po z-score: \([-1{,}22; 0; +1{,}22]\), tło nadal 0. Tło (0) leży więc wewnątrz zakresu wartości mózgu, a mimo to da się je odróżnić, bo ścisłe 0.0 w mózgu jest praktycznie niemożliwe.</p>
+<div class="box proj"><span class="t">Maska mózgu "za darmo"</span>
+<p><code>brain = (image != 0)</code>. Maska wykorzystywana w syntezie (<code>ModalitySynthesisDataset</code>) i w inpaintingu pochodzi właśnie stąd. Po co ona jest: tło to ok. 70% obrazu i jest trywialne do odtworzenia, więc liczenie błędu na całym obrazie zaniża go około trzykrotnie (przykład z <code>docs/modality_synthesis.md</code>: MAE 0,11 na całym obrazie vs 0,37 w samym mózgu).</p></div>
+<p>Zakresy wartości po normalizacji (zmierzone, mózg): T1 od −3,9 do 2,25; T1CE od −4,0 do 6,0 (długi prawy ogon: naczynia i guz); T2 od −2,6 do 4,5; FLAIR od −3,6 do 5,0. Intensywności są nieograniczone i różnią się między modalnościami, co uzasadnia liniowe wyjście generatorów.</p>
+
+<h3>5.5 Zakres osi z i kadrowanie</h3>
+<ul>
+<li><b>Granice z</b> (<code>data/patients_z_boundaries.json</code>): dla każdego pacjenta zapisano pierwszy i ostatni plaster, który ma sens (mózg, nie pusty obszar). Plastry poza zakresem są pomijane.</li>
+<li><b>Crop/pad do 224×224</b> (<code>crop_or_pad_slice</code>): obraz 240×240 jest przycinany centralnie do 224×224 (zostaje cały mózg), a mniejszy dopełniany zerami. 224 = 14·16, więc dzieli się przez 16 (potrzebne w U-Necie).</li>
+<li><b>Walidacja slice'a</b> (<code>validate_slice</code>): sprawdza kształt, liczbę kanałów i brak NaN/Inf.</li>
+</ul>
+
+<h3>5.6 Dwa formaty danych w projekcie</h3>
+<table>
+<tr><th></th><th>Slice'y 2D (<code>.pt</code>)</th><th>Wolumeny 3D (<code>.npy</code>)</th></tr>
+<tr><td>Gdzie</td><td><code>E:\...\processed_no_leaks\{train,validate,test}\&lt;pacjent&gt;\*_zNNN.pt</code></td><td><code>D:\brats_volumes_no_leaks\{split}\&lt;pacjent&gt;_image.npy</code> i <code>_mask.npy</code></td></tr>
+<tr><td>Treść</td><td>dict: <code>image (4,224,224) float32</code>, <code>mask (224,224)</code>, <code>patient_id</code>, <code>z_idx</code></td><td><code>image (4,Z,224,224) float32</code>, <code>mask (Z,224,224) uint8</code></td></tr>
+<tr><td>Użycie</td><td>trening 2D, synteza modalności (dyfuzja, ResViT, pix2pix)</td><td>3D U-Net, sliding window, dane syntetyczne, whole-volume test</td></tr>
+<tr><td>Dysk</td><td>HDD/RAID: wystarczająco szybki dla sekwencyjnego czytania</td><td>NVMe: losowy dostęp do patchy przez memmap</td></tr>
+<tr><td>Rozmiar</td><td>ok. 134 tys. plików</td><td>ok. 100 MB na pacjenta, ok. 150 GB razem</td></tr>
+</tbody></table>
+<p><b>Memory-mapping</b> (<code>np.load(path, mmap_mode="r")</code>): system operacyjny mapuje plik w pamięci i wczytuje tylko te fragmenty, do których faktycznie sięgasz. Dzięki temu losowy patch 96³ z wolumenu 100 MB kosztuje tyle, co odczyt kilku MB.</p>
+<p>Wolumeny 3D powstają ze slice'ów (<code>export_volumes_from_slices</code>), więc 3D ma <b>identyczny preprocessing</b> co 2D: te same przycięcia percentyli, z-score, kadrowanie, zakres z i podział. Dzięki temu porównanie 2D vs 3D jest uczciwe.</p>
+
+<h3>5.7 Niezbalansowanie klas</h3>
+<p>Gdy klasa zajmuje 0,15% voxeli, sieć, która zawsze przewiduje "tło", ma 99,85% poprawnych pikseli, więc <b>dokładność (accuracy) jest bezużyteczna</b>. Rozwiązania stosowane w segmentacji: (1) strata Dice (rozdz. 6.4), która "nie widzi" liczby pikseli tła, (2) próbkowanie patchy skupionych na guzie (<code>fg_prob=0.5</code> w 3D), (3) ważenie klas, (4) augmentacja i dane syntetyczne dla klas rzadkich (rozdz. 14).</p>
+
+<h3>Ćwiczenia</h3>
+<div class="box ex"><span class="t">Ćwiczenie 5.1</span>
+<p>Mózg ma voxele T1: \([40, 60, 80, 100]\), reszta to tło 0. Policz z-score (populacyjne odchylenie std).</p>
+<details><summary>Rozwiązanie</summary><p>Średnia 70; odchylenia: −30, −10, 10, 30; wariancja = (900 + 100 + 100 + 900)/4 = 500; σ ≈ 22,36. Z-score: ≈ [−1,34; −0,45; 0,45; 1,34]. Tło dalej 0.</p></details></div>
+<div class="box ex"><span class="t">Ćwiczenie 5.2</span>
+<p>Zbiór ma 1000 slice'ów, z czego 5 zawiera klasę rzadką. Model zawsze przewidujący "brak klasy rzadkiej" osiąga jaką dokładność i jaki Dice dla tej klasy?</p>
+<details><summary>Rozwiązanie</summary><p>Dokładność 99,5% (na poziomie slice'ów), a Dice dla klasy rzadkiej wynosi 0 (brak trafień). Dlatego w segmentacji oceniamy Dice per klasa, a nie accuracy.</p></details></div>
+<div class="box ex"><span class="t">Ćwiczenie 5.3</span>
+<p>Wolumen 4×155×224×224 w float32. Ile zajmuje w MB? Ile w fp16?</p>
+<details><summary>Rozwiązanie</summary><p>4·155·224·224 = 31 109 120 liczb × 4 B = 124,4 MB w float32; połowa, czyli ok. 62 MB, w fp16. (W praktyce zakres z jest mniejszy, stąd ok. 100 MB na pacjenta.)</p></details></div>
+
+<h3>Mini-quiz</h3>
+<details><summary>1. Dlaczego split robimy po pacjentach, a nie po slice'ach?</summary><p>Sąsiednie plastry tego samego mózgu są prawie identyczne, więc podział po slice'ach powoduje wyciek informacji między train a test.</p></details>
+<details><summary>2. Po co przycinać percentyle przed z-score?</summary><p>Żeby pojedyncze ekstremalne voxele (artefakty, jasne naczynia) nie zaburzały średniej i odchylenia, a więc skali całego obrazu.</p></details>
+<details><summary>3. Który kanał odpowiada T1CE i dlaczego jest ważny?</summary><p>Indeks 1 (po T1). Wzmocnienie po kontraście definiuje klasę ET, więc brak T1CE jest najbardziej szkodliwy dla segmentacji guza.</p></details>
+<button class="done-btn" data-ch="ch5">Oznacz jako przeczytany</button>
+</section>
+
+
+<!-- =============================================================== CH 6 -->
+<section class="chapter" id="ch6">
+<h2>6. Segmentacja 2D: U-Net, Attention U-Net, nnU-Net</h2>
+
+<h3>6.1 Zadanie i wyjście sieci</h3>
+<p>Wejście: tensor <span class="m">(B, 4, 224, 224)</span>. Wyjście: <b>logity</b> <span class="m">(B, 5, 224, 224)</span>, czyli 5 liczb dla każdego piksela (po jednej na klasę). Softmax zamienia je w prawdopodobieństwa, a \(\mathrm{argmax}\) po klasach daje etykietę: maskę <span class="m">(B, 224, 224)</span>.</p>
+<pre><code>logits = model(images)                 # (B, 5, H, W)  surowe liczby
+probs  = logits.softmax(dim=1)         # (B, 5, H, W)  suma po klasach = 1
+pred   = probs.argmax(dim=1)           # (B, H, W)     etykiety 0..4</code></pre>
+
+<h3>6.2 Architektura U-Net (Ronneberger i in., 2015)</h3>
+<p>U-Net ma kształt litery U: <b>enkoder</b> (droga w dół) zmniejsza rozdzielczość i zwiększa liczbę kanałów, by zrozumieć, <i>co</i> jest na obrazie; <b>dekoder</b> (droga w górę) odtwarza rozdzielczość, by powiedzieć, <i>gdzie</i> to jest; <b>skip connections</b> przenoszą szczegóły przestrzenne z enkodera do dekodera.</p>
+<svg viewBox="0 0 880 330" width="100%" role="img" aria-label="Schemat U-Net">
+ <g font-size="12" text-anchor="middle" fill="currentColor" color="#333">
+  <g stroke="currentColor" fill="none" color="#6a6a64" stroke-width="1.4">
+   <rect x="20" y="20" width="86" height="40" rx="5"/><rect x="110" y="80" width="86" height="40" rx="5"/>
+   <rect x="200" y="140" width="86" height="40" rx="5"/><rect x="290" y="200" width="86" height="40" rx="5"/>
+   <rect x="380" y="260" width="120" height="40" rx="5"/>
+   <rect x="504" y="200" width="86" height="40" rx="5"/><rect x="594" y="140" width="86" height="40" rx="5"/>
+   <rect x="684" y="80" width="86" height="40" rx="5"/><rect x="774" y="20" width="86" height="40" rx="5"/>
+   <path d="M63 60 V74 M153 120 V134 M243 180 V194 M333 240 V254" marker-end="url(#ar)"/>
+   <path d="M547 240 V222 M637 180 V194 M727 120 V134 M817 60 V74" opacity="0"/>
+   <path d="M106 40 H774" stroke-dasharray="5 4" color="#2a78d6"/><path d="M196 100 H684" stroke-dasharray="5 4" color="#2a78d6"/>
+   <path d="M286 160 H594" stroke-dasharray="5 4" color="#2a78d6"/><path d="M376 220 H504" stroke-dasharray="5 4" color="#2a78d6"/>
+  </g>
+  <text x="63" y="45">64 · 224²</text><text x="153" y="105">128 · 112²</text><text x="243" y="165">256 · 56²</text>
+  <text x="333" y="225">512 · 28²</text><text x="440" y="285">1024 · 14² (dno)</text>
+  <text x="547" y="225">512 · 28²</text><text x="637" y="165">256 · 56²</text><text x="727" y="105">128 · 112²</text><text x="817" y="45">64 · 224²</text>
+  <text x="440" y="14" fill="#2a78d6">skip connections (konkatenacja)</text>
+  <text x="170" y="318">↓ MaxPool 2×2 + DoubleConv</text><text x="720" y="318">↑ ConvTranspose 2×2 + konkatenacja + DoubleConv</text>
+ </g>
+</svg>
+<p>Blok podstawowy <code>DoubleConv</code> to dwa razy (Conv 3×3 → BatchNorm → ReLU). Kolejne poziomy podwajają liczbę kanałów (64 → 128 → 256 → 512 → 1024) i zmniejszają rozdzielczość dwukrotnie. Na samym końcu konwolucja 1×1 zamienia 64 kanały na 5 logitów.</p>
+<pre><code># fragment forward z src/brain_mri/models/unet.py
+x1 = self.inc(x)          # [B,  64, 224, 224]
+x2 = self.down1(x1)       # [B, 128, 112, 112]
+x3 = self.down2(x2)       # [B, 256,  56,  56]
+x4 = self.down3(x3)       # [B, 512,  28,  28]
+x5 = self.bottleneck(x4)  # [B,1024,  14,  14]
+d1 = self.conv1(torch.cat([x4, self.up1(x5)], dim=1))   # skip + upsample -> 512
+d2 = self.conv2(torch.cat([x3, self.up2(d1)], dim=1))   # -> 256
+d3 = self.conv3(torch.cat([x2, self.up3(d2)], dim=1))   # -> 128
+d4 = self.conv4(torch.cat([x1, self.up4(d3)], dim=1))   # -> 64
+out = self.outc(d4)                                      # [B, 5, 224, 224]</code></pre>
+<div class="box proj"><span class="t">Wyniki Twojego 2D U-Net</span>
+<p>Najlepszy checkpoint po walidacji: epoka 7, walidacyjny Dice 0,8333 (30 epok treningu, <code>best_unet.pt</code>). Warianty: <code>best_attention_unet.pt</code> (Attention U-Net) i <code>best_unet_leaky.pt</code> (z LeakyReLU, eksperyment poboczny). Wyniki testowe per klasa są w <code>checkpoints/test_dice*.png</code>.</p></div>
+
+<h3>6.3 Attention U-Net (Oktay i in., 2018)</h3>
+<p>W zwykłym U-Necie skip connection przenosi <i>wszystko</i> z enkodera, także tło. <b>Bramka uwagi</b> (attention gate) uczy się zmniejszać wagę nieistotnych obszarów: dla każdego piksela skipa liczy współczynnik \(\alpha  \in  (0{,}1)\) na podstawie sygnału z głębszego poziomu (gating signal \(g\), który "wie", gdzie jest guz) i mnoży skip przez \(\alpha\):</p>
+<div class="eq">\[\alpha=\sigma\Big(\psi\big(\mathrm{ReLU}(W_x x+W_g g)\big)\Big)\qquad \tilde x=\alpha\odot x\]</div>
+<pre><code>class AttentionGate(nn.Module):
+    def forward(self, gate, skip):                       # gate: gruboziarnisty, skip: drobny
+        a = self.psi(self.relu(self.w_gate(gate) + self.w_skip(skip)))   # (B,1,H/2,W/2)
+        a = F.interpolate(a, size=skip.shape[2:], mode="bilinear")        # do rozdzielczości skipa
+        return skip * a                                                   # przefiltrowany skip</code></pre>
+<p>Intuicja: sieć uczy się "patrzeć" na obszary istotne dla zadania. W praktyce zysk bywa mały: u Ciebie Attention U-Net i U-Net dają podobne wyniki, a Attention kosztuje więcej obliczeń. Warto to umieć opisać jako <b>ablację</b> pomysłu architektonicznego.</p>
+
+<h3>6.4 Funkcje straty dla segmentacji</h3>
+<h4>Entropia krzyżowa (CE)</h4>
+<p>Średnia strata klasyfikacji po wszystkich pikselach. Problem: tło dominuje (99%), więc sieć może mieć niską CE, ignorując rzadkie klasy.</p>
+<h4>Dice</h4>
+<p>Miara nakładania się dwóch zbiorów: predykcji \(P\) i prawdy \(G\):</p>
+<div class="eq">\[\mathrm{Dice}=\frac{2\,|P\cap G|}{|P|+|G|}\]</div>
+<p>Dice = 1: idealne pokrycie, 0: brak wspólnych pikseli. <b>Miękki Dice</b> (soft Dice) do uczenia używa prawdopodobieństw zamiast twardych 0/1, więc jest różniczkowalny:</p>
+<div class="eq">\[L_{\mathrm{Dice}}=1-\frac{2\sum p\,g+s}{\sum p+\sum g+s}\]</div>
+<p>(\(s\) to mała stała wygładzająca, u Ciebie 1). Dice jest niewrażliwy na liczbę pikseli tła, więc dobrze radzi sobie z niezbalansowaniem.</p>
+<pre><code>class DiceLoss(nn.Module):
+    def forward(self, pred, target):                       # pred: (B,C,H,W) logity
+        probs = F.softmax(pred, dim=1)
+        onehot = F.one_hot(target, num_classes=pred.shape[1]).movedim(-1, 1).float()
+        probs, onehot = probs[:, 1:], onehot[:, 1:]        # bez tła
+        dims = (0, 2, 3)                                   # sumuj po batchu i przestrzeni
+        inter = (probs * onehot).sum(dims)
+        card  = (probs + onehot).sum(dims)
+        dice  = (2 * inter + 1) / (card + 1)
+        return 1 - dice.mean()</code></pre>
+<div class="box"><span class="t">Dlaczego "batch Dice"</span>
+<p>W kodzie sumujesz po <b>całym batchu</b>, a nie osobno po każdym obrazie. Gdyby klasa była nieobecna w jednym slice'ie (\(g = 0\)), a sieć poprawnie przewidziała zero, Dice per obraz byłby 1,0 (lub niezdefiniowany), co dawałoby sztuczne skoki straty. Sumowanie po batchu stabilizuje to.</p></div>
+<h4>DiceCE: kompromis</h4>
+<p>Używasz sumy CE + Dice (<code>DiceCELoss</code>). CE daje gładki, dobrze uwarunkowany gradient i pilnuje każdego piksela, Dice pilnuje nakładania się obszarów. To de facto standard w segmentacji medycznej (także w nnU-Net).</p>
+
+<h3>6.5 Trening w projekcie</h3>
+<table>
+<tr><th>Element</th><th>Ustawienie</th></tr>
+<tr><td>Model</td><td><code>UNet(in_channels=4, num_classes=5, base_features=64)</code></td></tr>
+<tr><td>Strata</td><td>DiceCELoss</td></tr>
+<tr><td>Optymalizator</td><td>AdamW, lr 1e-4, weight decay 1e-5</td></tr>
+<tr><td>Harmonogram</td><td>CosineAnnealing, T_max = 30 epok, lr_min 1e-6</td></tr>
+<tr><td>Batch</td><td>32 slice'y, 30 epok</td></tr>
+<tr><td>Precyzja</td><td>bf16 autocast</td></tr>
+<tr><td>Wybór modelu</td><td>najlepszy walidacyjny średni Dice</td></tr>
+<tr><td>Augmentacja</td><td>brak (świadomie; dla porównywalności z 3D i nnU-Net)</td></tr>
+</tbody></table>
+
+<h3>6.6 nnU-Net: "samokonfigurujący się" baseline</h3>
+<p><b>nnU-Net</b> (Isensee i in., 2021) to framework, który automatycznie dobiera preprocessing, architekturę, rozmiar patcha, augmentacje i strategię treningu na podstawie "odcisku palca" zbioru danych. W praktyce często pokonuje ręcznie projektowane sieci i jest standardowym punktem odniesienia w konkursach takich jak BraTS. W notebooku 03:</p>
+<ul>
+<li>dane są <b>dowiązane twardo</b> (hard links) do formatu nnU-Net (<code>Dataset501_BraTSGLI</code>);</li>
+<li>podział jest ten sam co u Ciebie (<code>splits_final.json</code> z jednym foldem: train/validate);</li>
+<li>trener <code>nnUNetTrainer_50epochs</code> (50 epok po 250 iteracji) jako rozsądny kompromis czasowy względem pełnych 1000 epok;</li>
+<li>ewaluacja tym samym <b>globalnym Dice</b> i w tym samym zakresie z (żeby liczby były porównywalne z <code>02_training</code>).</li>
+</ul>
+<div class="box warn"><span class="t">Uwaga na "Dice" w różnych miejscach</span>
+<p>nnU-Net w <code>summary.json</code> raportuje Dice <i>per pacjent</i> (średnia z pacjentów), co daje niższe liczby niż globalny Dice liczony po wszystkich voxelach. Porównanie jabłek z gruszkami to częsty błąd. W notebooku 03 policzono więc globalny Dice własnym kodem.</p></div>
+
+<h3>6.7 Dice globalny vs Dice per pacjent</h3>
+<ul>
+<li><b>Globalny</b>: sumujesz przecięcia i liczności po całym zbiorze, a Dice liczysz raz. Duże guzy dominują wynik. To liczy <code>Trainer</code> i <code>dice_from_stats()</code>.</li>
+<li><b>Per pacjent</b>: Dice liczysz osobno dla każdego pacjenta i uśredniasz. Każdy pacjent liczy się tak samo, więc małe i trudne guzy mają wpływ. To standard BraTS i potrzebny do testów statystycznych (rozdz. 7).</li>
+</ul>
+
+<h3>Ćwiczenia</h3>
+<div class="box ex"><span class="t">Ćwiczenie 6.1</span>
+<p>Predykcja ma 30 pikseli klasy ET, prawda 40, z czego 24 się pokrywają. Policz Dice.</p>
+<details><summary>Rozwiązanie</summary><p>Dice = 2·24 / (30 + 40) = 48/70 ≈ 0,686. IoU = 24 / (30 + 40 − 24) = 24/46 ≈ 0,522. (Zależność: Dice = 2·IoU/(1 + IoU).)</p></details></div>
+<div class="box ex"><span class="t">Ćwiczenie 6.2</span>
+<p>Slice 224×224 ma 10 pikseli ET w prawdzie. Sieć przewiduje wszędzie tło. Policz accuracy i Dice dla ET.</p>
+<details><summary>Rozwiązanie</summary><p>Accuracy = (50176 − 10)/50176 ≈ 99,98%. Dice dla ET = 0. Pokazuje, dlaczego accuracy jest mylące.</p></details></div>
+<div class="box ex"><span class="t">Ćwiczenie 6.3</span>
+<p>Dlaczego skip connections w U-Necie łączy się konkatenacją, a w ResNet dodawaniem? Co by się zmieniło, gdybyś zastąpił konkatenację dodawaniem?</p>
+<details><summary>Rozwiązanie</summary><p>Konkatenacja zachowuje obie informacje osobno (więcej kanałów, dekoder sam wybiera, jak je łączyć), a dodawanie mieszałoby cechy enkodera i dekodera w jednym kanale. W ResNet dodawanie realizuje uczenie "poprawki" do wejścia (residual). Obie metody działają; U-Net historycznie używa konkatenacji.</p></details></div>
+<h3>Mini-quiz</h3>
+<details><summary>1. Co zwraca model segmentacji i jak z tego uzyskać maskę?</summary><p>Logity (B,5,H,W). Softmax po osi klas daje prawdopodobieństwa, argmax daje etykietę każdego piksela.</p></details>
+<details><summary>2. Dlaczego DiceCE, a nie sama CE?</summary><p>Sama CE ignoruje rzadkie klasy (dominuje tło). Dice mierzy nakładanie obszarów i jest niewrażliwy na liczbę pikseli tła. Suma łączy stabilny gradient CE z celowaniem w Dice.</p></details>
+<button class="done-btn" data-ch="ch6">Oznacz jako przeczytany</button>
+</section>
+
+<!-- =============================================================== CH 7 -->
+<section class="chapter" id="ch7">
+<h2>7. Metryki i statystyka: jak uczciwie porównywać modele</h2>
+
+<h3>7.1 Metryki nakładania i odległości</h3>
+<table>
+<tr><th>Metryka</th><th>Wzór / idea</th><th>Zakres</th><th>Kiedy</th></tr>
+<tr><td><b>Dice</b></td><td>2|P∩G|/(|P|+|G|)</td><td>0..1, więcej lepiej</td><td>główna miara nakładania</td></tr>
+<tr><td>IoU (Jaccard)</td><td>|P∩G|/|P∪G|</td><td>0..1</td><td>jak Dice, ostrzejsza</td></tr>
+<tr><td><b>HD95</b></td><td>95. percentyl symetrycznych odległości powierzchni</td><td>mm, mniej lepiej</td><td>błędy granic, oderwane fałszywe plamy</td></tr>
+<tr><td>Czułość / swoistość</td><td>TP/(TP+FN), TN/(TN+FP)</td><td>0..1</td><td>rozróżnienie braków od nadmiarów</td></tr>
+</tbody></table>
+<p><b>Hausdorff 95</b>: dla każdego punktu powierzchni predykcji bierzesz odległość do najbliższego punktu powierzchni prawdy i odwrotnie; ze wszystkich tych odległości bierzesz 95. percentyl. Dice mówi "ile się pokrywa", a HD95 "jak daleko od prawdy bywają błędy". Mały obszar źle umiejscowiony daleko od guza ma ledwo zauważalny wpływ na Dice, ale ogromny na HD95. W kodzie (<code>region_metrics.py</code>) powierzchnia to maska minus jej erozja, a odległości liczy <code>distance_transform_edt</code>.</p>
+
+<h3>7.2 Konwencja pustych masek w BraTS</h3>
+<p>Gdy w danym skanie klasy nie ma w prawdzie (np. pacjent bez ET) trzeba uzgodnić, co to znaczy "Dice". Konwencja stosowana w projekcie:</p>
+<table>
+<tr><th>Prawda</th><th>Predykcja</th><th>Dice</th><th>HD95</th></tr>
+<tr><td>pusta</td><td>pusta</td><td>1</td><td>0</td></tr>
+<tr><td>pusta</td><td>niepusta</td><td>0</td><td>374 (kara)</td></tr>
+<tr><td>niepusta</td><td>pusta</td><td>0</td><td>374 (kara)</td></tr>
+</tbody></table>
+<p>Dlatego każda tabela jest podawana <b>dwa razy</b>: dla <i>wszystkich pacjentów</i> (konwencja BraTS, zawiera pacjentów bez klasy) i dla <i>pacjentów, którzy mają klasę w prawdzie</i> (uczciwa miara jakości segmentacji, bez wpływu fałszywych alarmów).</p>
+<div class="demo" id="demo-dice">
+  <b>Demo: Dice, IoU i HD95 na malowanej siatce</b><br>
+  Klikaj komórki lewym przyciskiem w obrazie "PRAWDA" (niebieski) i "PREDYKCJA" (pomarańczowy). Wyniki liczą się na bieżąco.<br>
+  <button id="dc-clear">Wyczyść</button> <button id="dc-demo">Przykład</button>
+  <div class="grid2">
+    <div>PRAWDA<br><canvas id="dc-g" width="280" height="280"></canvas></div>
+    <div>PREDYKCJA<br><canvas id="dc-p" width="280" height="280"></canvas></div>
+  </div>
+  <div class="out" id="dc-out"></div>
+</div>
+
+<h3>7.3 Wynik jednego modelu to nie wynik: niepewność statystyczna</h3>
+<p>Dwa modele dają średni Dice 0,730 i 0,726. Czy pierwszy jest lepszy? Zależy od <b>szumu</b>: ile wyniki zmieniałyby się, gdybyś wytrenował z innym ziarnem lub zmierzył na innych pacjentach. Są dwa źródła zmienności:</p>
+<ul>
+<li><b>Zmienność treningu</b> (seed, kolejność batchy, inicjalizacja): trenuj kilka razy i pokaż rozrzut. W Twoim eksperymencie 9 różnica między dwoma ziarnami samego wariantu A wynosiła ok. 0,026 Dice dla ET i 0,05 dla RC, czyli więcej niż różnice między metodami.</li>
+<li><b>Zmienność próby testowej</b> (jacy pacjenci): różni pacjenci są różnie łatwi. Porównania <b>sparowane</b> (ci sami pacjenci dla obu modeli) usuwają większość tej zmienności.</li>
+</ul>
+
+<h3>7.4 Test Wilcoxona dla par</h3>
+<p>Masz dla każdego pacjenta dwa wyniki (model A i model B). Liczysz różnice \(d_{i} = A_{i} - B_{i}\). Hipoteza zerowa H₀: rozkład różnic jest symetryczny wokół zera (modele nie różnią się). Test Wilcoxona dla par nadaje rangi wartościom bezwzględnym \(|d_{i}|\), sumuje rangi różnic dodatnich i ujemnych i sprawdza, czy ich bilans jest nieprawdopodobny przy H₀. Nie zakłada rozkładu normalnego (ważne, bo Dice jest mocno skośny, z wieloma wartościami blisko 1 lub 0).</p>
+<pre><code>from scipy.stats import wilcoxon
+d = dice_model_a - dice_model_b          # różnice per pacjent (te same pacjenci)
+stat, p = wilcoxon(d)                    # dwustronny
+print(f"średnia różnica {d.mean():+.4f}, p = {p:.3f}")</code></pre>
+<h4>Jak czytać wartość p</h4>
+<p><b>p</b> to prawdopodobieństwo zobaczenia tak dużej (lub większej) różnicy, <i>gdyby naprawdę nie było żadnej różnicy</i>. To nie jest "prawdopodobieństwo, że hipoteza jest prawdziwa". <code>p &lt; 0,05</code> to umowny próg. Pamiętaj:</p>
+<ul>
+<li><b>Istotność statystyczna ≠ ważność praktyczna.</b> Przy 150 pacjentach różnica 0,002 Dice może dać p &lt; 0,001, ale nikogo nie obchodzi. Zawsze raportuj <b>wielkość efektu</b> (średnia różnica, mediana różnic, odsetek pacjentów poprawionych/pogorszonych).</li>
+<li><b>Wiele porównań:</b> jeśli zrobisz 20 testów, jeden wyjdzie "istotny" przypadkiem (poprawka Bonferroniego/Holma).</li>
+<li><b>Brak istotności ≠ brak różnicy.</b> Przy małej próbie (np. 12 pacjentów z daną klasą) test ma małą moc.</li>
+</ul>
+<div class="box warn"><span class="t">Pseudoreplikacja (pułapka z Twojego projektu)</span>
+<p>W teście masz 198 <b>skanów</b>, ale jeden pacjent ma kilka skanów (np. -100, -101). To nie są niezależne obserwacje: skany tej samej osoby są podobne. Test traktuje je jak niezależne, więc <b>p-value jest zaniżone</b> (zbyt optymistyczne). Rozwiązanie: uśrednij wyniki per pacjent (subject) przed testem albo użyj bootstrapu po pacjentach.</p></div>
+
+<h3>7.5 Bootstrap: przedział ufności z danych</h3>
+<p>Pomysł: losuj ze zwracaniem pacjentów z próby testowej (tyle samo co oryginalnie), licz średnią różnicę, powtórz 5000 razy. Rozkład tych średnich pokazuje niepewność; 2,5. i 97,5. percentyl to 95% przedział ufności. Jeśli przedział nie zawiera zera, różnica jest wiarygodna.</p>
+<pre><code>rng = np.random.default_rng(0)
+boot = [d[rng.integers(0, len(d), len(d))].mean() for _ in range(5000)]
+lo, hi = np.percentile(boot, [2.5, 97.5])
+print(f"średnia różnica {d.mean():+.4f}, 95% CI [{lo:+.4f}, {hi:+.4f}]")</code></pre>
+
+<h3>7.6 Zasady uczciwego porównania (checklista)</h3>
+<ol>
+<li>Ten sam podział i te same dane testowe dla wszystkich modeli.</li>
+<li>Ten sam budżet obliczeń (liczba kroków, batch) albo jawnie różny i opisany.</li>
+<li>Wybór modelu i hiperparametrów tylko na walidacji, test <b>raz</b>.</li>
+<li>Kilka ziaren; raportuj średnią i rozrzut.</li>
+<li>Porównania sparowane, test odpowiedni do rozkładu, wielkość efektu, uwaga na pseudoreplikację.</li>
+<li>Kontrole (baseline, ablacje) odpowiadające na pytanie "co jeszcze mogło dać ten zysk?".</li>
+<li>Osobno wyniki dla klas rzadkich i dla całości.</li>
+</ol>
+<div class="box proj"><span class="t">Przykład z Twojego projektu: walidacja ≠ test</span>
+<p>W eksperymencie 9 wariant B miał wyższy Dice walidacyjny niż A (0,824/0,827 vs 0,796/0,806), co sugerowało zysk. Na teście, na poziomie pacjenta, dla ET i RC różnica zniknęła. Powody: walidacja uśredniała po wszystkich klasach i była liczona na podpróbce slice'ów, a sam wybór najlepszej epoki po walidacji lekko ją zawyża. Dlatego liczy się test, a nie walidacja.</p></div>
+
+<h3>Ćwiczenia</h3>
+<div class="box ex"><span class="t">Ćwiczenie 7.1</span>
+<p>Dla 6 pacjentów Dice modelu A: [0,80; 0,70; 0,90; 0,60; 0,75; 0,85], modelu B: [0,82; 0,72; 0,88; 0,66; 0,80; 0,86]. Policz różnice, średnią różnicę i odsetek pacjentów, u których B jest lepszy.</p>
+<details><summary>Rozwiązanie</summary><p>d = A − B = [−0,02; −0,02; +0,02; −0,06; −0,05; −0,01]; średnia = −0,0233. B jest lepszy u 5 z 6 (83%). Dla n=6 test Wilcoxona ma bardzo małą moc, więc raczej nie wyjdzie istotny.</p></details></div>
+<div class="box ex"><span class="t">Ćwiczenie 7.2</span>
+<p>Model nie przewiduje ET u pacjenta, który ET nie ma. Jaki Dice i HD95 według konwencji BraTS? A gdy przewiduje fałszywe 50 pikseli ET u takiego pacjenta?</p>
+<details><summary>Rozwiązanie</summary><p>Obie puste: Dice 1, HD95 0. Fałszywy alarm: Dice 0, HD95 374. Dlatego fałszywe alarmy bardzo mocno obniżają średnie "dla wszystkich pacjentów".</p></details></div>
+<div class="box ex"><span class="t">Ćwiczenie 7.3</span>
+<p>Test pokazuje p = 0,0001 dla różnicy średniej 0,003 Dice przy n = 400 skanach pochodzących od 150 pacjentów. Co jest nie tak z wnioskiem "model B jest istotnie lepszy"?</p>
+<details><summary>Rozwiązanie</summary><p>(1) Efekt 0,003 jest praktycznie bez znaczenia. (2) n = 400 skanów to pseudoreplikacja: realnie masz 150 niezależnych jednostek, więc p jest zaniżone. (3) Nie wiadomo, jak duży jest rozrzut między ziarnami.</p></details></div>
+<h3>Mini-quiz</h3>
+<details><summary>1. Dlaczego Wilcoxon, a nie t-test?</summary><p>Dice jest skośny i ma wiele wartości przy 0 i 1, więc założenie normalności różnic jest wątpliwe. Wilcoxon opiera się na rangach.</p></details>
+<details><summary>2. Czym różni się Dice globalny od per pacjent?</summary><p>Globalny sumuje voxele po całym zbiorze i jest zdominowany przez duże guzy; per pacjent traktuje każdego pacjenta równo i nadaje się do testów statystycznych.</p></details>
+<button class="done-btn" data-ch="ch7">Oznacz jako przeczytany</button>
+</section>
+
+
+<!-- =============================================================== CH 8 -->
+<section class="chapter" id="ch8">
+<h2>8. Segmentacja 3D: 3D U-Net, patche i sliding window</h2>
+
+<h3>8.1 Po co 3D</h3>
+<p>Model 2D patrzy na każdy plaster osobno. Guz jest jednak obiektem trójwymiarowym: wiedza, że plaster powyżej i poniżej też ma guz, pomaga zdecydować, czy dziwna plama jest tkanką guza, czy artefaktem. 3D U-Net używa konwolucji 3×3×3 i widzi kontekst w osi z. Cena: dużo więcej pamięci i obliczeń.</p>
+
+<h3>8.2 Dlaczego patche</h3>
+<p>Cały wolumen <span class="m">4 × 155 × 224 × 224</span> razem z aktywacjami 3D U-Netu nie mieści się w pamięci GPU. Trenujemy więc na losowych <b>patchach</b> <span class="m">96×96×96</span>, a przy wnioskowaniu składamy wynik z wielu patchy.</p>
+<h4>Próbkowanie patchy w treningu (<code>BratsPatchDataset</code>)</h4>
+<ul>
+<li>Każdy wolumen daje <code>samples_per_volume = 8</code> patchy na epokę (936 wolumenów × 8 / batch 2 = 3744 batche na epokę).</li>
+<li>Z prawdopodobieństwem <code>fg_prob = 0.5</code> środek patcha jest losowany <b>na voxelu guza</b> (z niewielkim jitterem), w przeciwnym razie <b>jednostajnie losowo</b>. Gdyby losować tylko jednostajnie, większość patchy zawierałaby samo zdrowe tkanki i sieć widziałaby rzadkie klasy bardzo rzadko. Połowa patchy skupionych na guzie to prosty sposób na zbalansowanie bez zmiany straty.</li>
+<li>Bez augmentacji (zgodnie z 2D).</li>
+</ul>
+<div class="box warn"><span class="t">Konsekwencja: walidacja na patchach jest tylko przybliżeniem</span>
+<p>Skoro połowa patchy jest wybrana na guzie, "val Dice na patchach" (0,856) jest wyższy niż prawdziwy Dice na całych wolumenach i służy tylko do wyboru epoki. Prawdziwą ocenę robisz inferencją na całych wolumenach (sliding window).</p></div>
+
+<h3>8.3 Sliding window (okno przesuwne)</h3>
+<p>Całe wolumeny testowe segmentujemy, przesuwając okno 96³ z krokiem np. 48 (nakładanie 50%) i składając przewidywania:</p>
+<ol>
+<li>Uzupełnij wolumen zerami do wielokrotności patcha (zero = tło, jak w treningu).</li>
+<li>Wygeneruj współrzędne okien (<code>_starts</code>); ostatnie okno wyrównaj do krawędzi.</li>
+<li>Dla każdego okna policz softmax; dodaj do sumy prawdopodobieństw z <b>wagą gaussowską</b> (środek patcha liczy się bardziej niż brzeg) oraz do sumy wag.</li>
+<li>Podziel sumę prawdopodobieństw przez sumę wag i wykonaj argmax.</li>
+</ol>
+<div class="eq">\[P(v)=\frac{\sum_{k:\,v\in\text{okno }k} w_k(v)\,p_k(v)}{\sum_{k} w_k(v)}\]</div>
+<p>Dlaczego ważenie? Sieć jest mniej wiarygodna przy brzegu patcha, bo brakuje jej kontekstu z jednej strony. Uśrednienie z nakładaniem i wagą gaussowską wygładza szwy między oknami i zmniejsza błędy brzegowe. (Ten sam mechanizm stosuje nnU-Net.)</p>
+<pre><code>weight = importance_map(patch_size)                  # gaussowska, max=1
+for coords_batch in batches(coords):
+    out = model(patches).softmax(dim=1)
+    probs_sum[:, z:z+pz, y:y+py, x:x+px] += out * weight
+    weight_sum[z:z+pz, y:y+py, x:x+px]   += weight
+probs = probs_sum / weight_sum</code></pre>
+<p>Dla porównania: model 2D stosuje się plaster po plaście (<code>slicewise_probs_2d</code>) i składa wynik w wolumen.</p>
+
+<h3>8.4 Konfiguracja 3D U-Net w projekcie</h3>
+<table>
+<tr><th>Element</th><th>Wartość</th></tr>
+<tr><td>Model</td><td><code>UNet3D(in_channels=4, num_classes=5, base_features=32)</code>, 22,6 M parametrów, InstanceNorm</td></tr>
+<tr><td>Patch</td><td>96×96×96 (musi być podzielny przez 16)</td></tr>
+<tr><td>Batch</td><td>2 (patche 3D są bardzo duże)</td></tr>
+<tr><td>Strata, optymalizator</td><td>DiceCE, AdamW lr 1e-4, cosine, 30 epok</td></tr>
+<tr><td>Wybór epoki</td><td>najlepszy Dice na stałych patchach walidacyjnych: epoka 20, 0,856</td></tr>
+<tr><td>Inferencja</td><td>sliding window, nakładanie 50%, wagi gaussowskie, bf16</td></tr>
+</tbody></table>
+<p>Dlaczego <b>InstanceNorm</b> zamiast BatchNorm? Przy batchu 2 statystyki batcha są zbyt zaszumione. InstanceNorm liczy statystyki osobno dla każdego obrazu i kanału, więc nie zależy od batcha.</p>
+
+<h3>8.5 Wyniki: 3D vs 2D</h3>
+<p>Dice <b>globalny</b> na teście (całe wolumeny, ten sam zakres z, te same voxele):</p>
+<table>
+<tr><th>Klasa</th><th>2D U-Net</th><th>3D U-Net</th></tr>
+<tr><td>NCR</td><td>0,613</td><td>0,636</td></tr><tr><td>ED</td><td>0,882</td><td>0,894</td></tr>
+<tr><td>ET</td><td>0,845</td><td>0,865</td></tr><tr><td>RC</td><td>0,814</td><td>0,857</td></tr>
+<tr><td><b>średnia</b></td><td><b>0,788</b></td><td><b>0,813</b></td></tr>
+<tr><td>czas inferencji / pacjent</td><td>0,22 s</td><td>0,70 s</td></tr>
+</tbody></table>
+<p>Per pacjent (tylko pacjenci z daną klasą w prawdzie), Dice i HD95 w mm:</p>
+<table>
+<tr><th>Region</th><th>Dice 2D</th><th>Dice 3D</th><th>HD95 2D</th><th>HD95 3D</th></tr>
+<tr><td>WT</td><td>0,838</td><td>0,866</td><td>9,3</td><td>8,4</td></tr>
+<tr><td>TC</td><td>0,700</td><td>0,725</td><td>14,5</td><td>24,0</td></tr>
+<tr><td>ET</td><td>0,704</td><td>0,730</td><td>13,5</td><td>23,6</td></tr>
+<tr><td>RC</td><td>0,672</td><td>0,696</td><td>23,5</td><td>23,1</td></tr>
+</tbody></table>
+<div class="box"><span class="t">Ciekawa obserwacja: Dice i HD95 mogą się rozjeżdżać</span>
+<p>3D ma lepszy Dice, ale w TC i ET <b>gorsze HD95</b> (23–24 mm vs 13–14 mm). Wyjaśnienie: HD95 jest bardzo wrażliwy na pojedyncze oderwane fałszywe skupiska poza guzem; takie "wyspy" prawie nie zmieniają Dice, ale mocno podnoszą HD95. 3D może produkować pojedyncze takie wyspy częściej. To jest powód, by <b>zawsze raportować kilka metryk</b>, a w pracy omówić takie rozbieżności (np. postprocessing: usuwanie małych komponentów).</p></div>
+
+<h3>8.6 Wizualizacja 3D (notebook 06)</h3>
+<p>Predykcje 2D układa się w wolumen i renderuje powierzchnie klas algorytmem <b>marching cubes</b> (z wygładzeniem gaussowskim), osobno dla prawdy i predykcji, plus interaktywnie w Plotly. Objętość guza: 1000 voxeli = 1 mL. Użyteczne do jakościowej kontroli: czy predykcja jest spójna w osi z i czy ma oderwane fragmenty.</p>
+
+<h3>Ćwiczenia</h3>
+<div class="box ex"><span class="t">Ćwiczenie 8.1</span>
+<p>Wolumen 155×224×224 i patch 96³ z nakładaniem 50% (krok 48). Ile okien powstanie w każdej osi? (Uwaga: dopełnij wymiary do ≥ patcha, ostatnie okno wyrównaj do krawędzi.)</p>
+<details><summary>Rozwiązanie</summary><p>Oś z (155): starty 0, 48, 59 (ostatnie wyrównane: 155 − 96 = 59) → 3. Osie y i x (224): 0, 48, 96, 128 (224 − 96 = 128) → 4 każda. Razem 3·4·4 = 48 okien.</p></details></div>
+<div class="box ex"><span class="t">Ćwiczenie 8.2</span>
+<p>Dlaczego w treningu patchy 3D używamy <code>fg_prob=0.5</code>, a nie 0,0 ani 1,0?</p>
+<details><summary>Rozwiązanie</summary><p>0,0: sieć widzi głównie zdrową tkankę, rzadkie klasy bardzo rzadko. 1,0: sieć widzi tylko okolice guza i nie uczy się odróżniać guza od zdrowych struktur (przy wnioskowaniu będzie dawać fałszywe alarmy). 0,5 to kompromis.</p></details></div>
+<h3>Mini-quiz</h3>
+<details><summary>1. Dlaczego waga gaussowska w sliding window?</summary><p>Środek patcha jest wiarygodniejszy niż brzeg (więcej kontekstu), więc jego predykcja powinna liczyć się bardziej przy uśrednianiu nakładających się okien.</p></details>
+<details><summary>2. Dlaczego 3D może mieć lepszy Dice, a gorsze HD95?</summary><p>HD95 jest czuły na pojedyncze oddalone fałszywe skupiska, które prawie nie wpływają na Dice.</p></details>
+<button class="done-btn" data-ch="ch8">Oznacz jako przeczytany</button>
+</section>
+
+<!-- =============================================================== CH 9 -->
+<section class="chapter" id="ch9">
+<h2>9. Niepewność predykcji i klasyczne ML (wnioski z eksperymentów)</h2>
+<p>Ten rozdział opisuje notebook 07 oraz eksperymenty z poprzedniego etapu pracy (notebooki 9–13, które usunąłeś; ich wyniki zostały w <code>checkpoints/</code> jako pliki <code>pipeline_*</code>, <code>xgb_*</code>, <code>fusion*</code>, <code>correction_*</code>). To dobra lekcja o tym, jak zbadać pomysł i uczciwie uznać, że nie przyniósł zysku.</p>
+
+<h3>9.1 Pomysł: poprawiać segmentację tam, gdzie model jest niepewny</h3>
+<p>Model 2D jest szybki, a 3D dokładniejszy, ale 3D jest 3 razy wolniejszy. Hybryda: policz 2D na całości, a 3D tylko w <b>blokach</b>, w których 2D jest niepewne. Warunek: miara niepewności musi wskazywać, gdzie są błędy.</p>
+
+<h3>9.2 Entropia softmaksu jako miara niepewności</h3>
+<p>Softmax daje rozkład \(p_{1..C}\). Jeśli sieć jest pewna, jedna klasa ma ok. 1; jeśli się waha, rozkład jest rozlany. <b>Entropia</b> mierzy to rozlanie:</p>
+<div class="eq">\[H=-\sum_c p_c\log p_c\qquad\big(\text{znormalizowana: } H/\log C\in[0,1]\big)\]</div>
+<p>Przykłady dla C = 5: <span class="m">p = [1; 0; 0; 0; 0] → H = 0</span> (pewność); <span class="m">p = [0,2 ×5] → H/log5 = 1</span> (maksymalna niepewność); <span class="m">p = [0,7; 0,3; 0; 0; 0] → H/log5 ≈ 0,38</span>.</p>
+
+<h3>9.3 Krzywa ROC i AUROC</h3>
+<p>Chcemy ocenić, czy entropia <b>odróżnia</b> błędne voxele od poprawnych. To zadanie klasyfikacji binarnej ("błąd" vs "poprawny") z "wynikiem" = entropia. <b>ROC</b> dla każdego progu entropii liczy:</p>
+<ul>
+<li><b>TPR</b> (czułość): jaka część błędnych voxeli ma entropię powyżej progu;</li>
+<li><b>FPR</b>: jaka część poprawnych voxeli ma entropię powyżej progu.</li>
+</ul>
+<p>Krzywa ROC to TPR względem FPR przy zmianie progu; <b>AUROC</b> to pole pod nią. AUROC 0,5 oznacza detektor losowy, 1,0 idealny. Interpretacja probabilistyczna: AUROC to prawdopodobieństwo, że losowy błędny voxel ma wyższą entropię niż losowy poprawny.</p>
+<pre><code>from sklearn.metrics import roc_auc_score
+auc = roc_auc_score(is_error.ravel(), entropy.ravel())   # is_error: 0/1 dla każdego voxela</code></pre>
+
+<h3>9.4 Pułapka: entropia ≈ odległość od brzegu</h3>
+<p>Wynik wyglądał świetnie: <b>AUROC 0,958</b>. Ale to samo osiąga prosty detektor, który zna tylko odległość od brzegu przewidzianego guza: <b>AUROC 0,968</b>. Powód: błędy segmentacji prawie zawsze leżą przy granicach (84% błędów w pasku wokół brzegu, który zajmuje 7% mózgu), a przy granicach entropia jest naturalnie wyższa. Entropia więc głównie koduje "to jest brzeg", a nie dodaje wiedzy ponad geometrię.</p>
+<div class="box"><span class="t">Lekcja metodologiczna</span><p>Wysoki AUROC nie znaczy, że miara jest cenna. Zawsze porównuj z <b>trywialnym detektorem</b>, który wykorzystuje oczywistą zmienną ukrytą (tu geometria). Jeśli różnica jest zerowa, "nowa" informacja jest pozorna.</p></div>
+
+<h3>9.5 Krzywa pokrycia błędów (coverage)</h3>
+<p>Jeśli wybierzemy tylko X% bloków 3D do ponownej segmentacji, jaką część wszystkich błędów pokryją? Porównano strategie wyboru:</p>
+<table>
+<tr><th>Strategia</th><th>5%</th><th>10%</th><th>25%</th><th>50%</th></tr>
+<tr><td>oracle (zna prawdziwe błędy; górna granica)</td><td>0,58</td><td>0,79</td><td>0,95</td><td>0,98</td></tr>
+<tr><td><b>entropia</b></td><td>0,50</td><td>0,73</td><td>0,94</td><td>0,98</td></tr>
+<tr><td>pierścień wokół brzegu (heurystyka)</td><td>0,52</td><td>0,73</td><td>0,94</td><td>0,98</td></tr>
+<tr><td>losowo w strefie guza</td><td>0,12</td><td>0,22</td><td>0,55</td><td>0,88</td></tr>
+<tr><td>losowo w całym mózgu</td><td>0,05</td><td>0,10</td><td>0,25</td><td>0,50</td></tr>
+</tbody></table>
+<p>Wniosek: entropia jest dużo lepsza niż losowy wybór, ale <b>nie lepsza niż prosty pierścień wokół brzegu</b>. Strategia "wybierz bloki o najwyższej entropii" daje 73% pokrycia błędów przy 10% bloków, czyli ogromną oszczędność obliczeń, ale tak samo wiele daje trywialna heurystyka geometryczna.</p>
+
+<h3>9.6 Co potem: hybryda, XGBoost, uczony selektor</h3>
+<ul>
+<li><b>Hybryda entropia → 3D w wybranych blokach</b>: średni Dice w plikach pipeline: 2D 0,633 przy 0,24 s; 10% bloków 0,710 przy 0,38 s; 25% bloków 0,730 przy 0,58 s; 50% bloków 0,734 przy 0,91 s; pełne 3D 0,748 przy 1,37 s. Czyli 25% bloków daje ok. 98% jakości 3D przy 2,4× krótszym czasie: to kompromis szybkość/jakość, nie poprawa nad 3D.</li>
+<li><b>XGBoost</b> jako selektor: uczony model wybierający bloki na podstawie cech (entropia, rozmiary, odległości, itp.). Nie pobił prostych reguł.</li>
+<li><b>Uczony fuzer/refiner</b> (mała sieć łącząca wyniki 2D i 3D): zysk z 0,751 (stała mieszanka) do 0,754 (refiner), różnica nieistotna (p ≈ 0,11), a krzywe wskazywały na przeuczenie.</li>
+</ul>
+
+<h3>9.7 Gradient boosting i XGBoost w pigułce</h3>
+<p><b>Drzewo decyzyjne</b> dzieli dane serią pytań o progi cech. <b>Gradient boosting</b> buduje kolejne drzewa, z których każde przewiduje <i>resztę błędu</i> poprzednich: \(F_{m}(x) = F_{m-1}(x) + \eta  \cdot  h_{m}(x)\), gdzie \(h_{m}\) dopasowuje ujemny gradient straty. <b>XGBoost</b> to szybka, regularyzowana implementacja. Dobrze działa na danych tabelarycznych (cechy w kolumnach) i małych zbiorach, gorzej na surowych obrazach.</p>
+<pre><code>import xgboost as xgb
+clf = xgb.XGBClassifier(n_estimators=300, max_depth=4, learning_rate=0.05,
+                        subsample=0.8, colsample_bytree=0.8)
+clf.fit(X_train, y_train)                       # X: cechy bloków, y: czy 3D poprawi blok
+p = clf.predict_proba(X_val)[:, 1]
+imp = clf.feature_importances_                  # które cechy mają znaczenie</code></pre>
+
+<h3>9.8 Wnioski ogólne z tej serii eksperymentów</h3>
+<ol>
+<li>Zanim zbudujesz skomplikowany pipeline, <b>sprawdź prostym eksperymentem, czy jest co poprawiać</b> (oracle: ile maksymalnie można zyskać).</li>
+<li>Porównuj z <b>prostymi baseline'ami</b> (losowy wybór, geometria), a nie tylko z "niczym".</li>
+<li>Złożony model uczony na małej liczbie jednostek (pacjentów) szybko się przeucza; krzywa train/hold-out to pokazuje.</li>
+<li>Wynik "hybryda jest szybsza i prawie tak dobra" jest prawidłowym wynikiem, jeśli nazwiesz go kompromisem, a nie poprawą.</li>
+</ol>
+
+<h3>Ćwiczenia</h3>
+<div class="box ex"><span class="t">Ćwiczenie 9.1</span>
+<p>Policz znormalizowaną entropię dla \(p = [0{,}5; 0{,}5; 0; 0; 0]\) (C = 5).</p>
+<details><summary>Rozwiązanie</summary><p>H = −2·0,5·ln 0,5 = ln 2 ≈ 0,693. Normalizacja: ln 5 ≈ 1,609. H/ln5 ≈ 0,431.</p></details></div>
+<div class="box ex"><span class="t">Ćwiczenie 9.2</span>
+<p>AUROC detektora wynosi 0,9. Co to znaczy w języku losowania par?</p>
+<details><summary>Rozwiązanie</summary><p>Wylosuj jeden błędny i jeden poprawny voxel: w 90% przypadków błędny ma wyższy wynik niezgodności (tu: entropię).</p></details></div>
+<h3>Mini-quiz</h3>
+<details><summary>1. Dlaczego sam wysoki AUROC entropii nie wystarcza do uznania jej za wartościową?</summary><p>Prosty detektor oparty tylko na odległości od brzegu miał jeszcze wyższy AUROC: entropia głównie koduje geometrię.</p></details>
+<details><summary>2. Co to jest "oracle" w eksperymencie coverage?</summary><p>Strategia, która zna prawdziwe błędy i wybiera bloki idealnie. Daje górną granicę tego, co może osiągnąć dowolny selektor.</p></details>
+<button class="done-btn" data-ch="ch9">Oznacz jako przeczytany</button>
+</section>
+
+
+<!-- =============================================================== CH 10 -->
+<section class="chapter" id="ch10">
+<h2>10. Synteza brakującej modalności: regresja obraz → obraz</h2>
+
+<h3>10.1 Zadanie</h3>
+<p>Wejście: trzy dostępne modalności <span class="m">(B, 3, 224, 224)</span>. Wyjście: jedna brakująca <span class="m">(B, 1, 224, 224)</span> (domyślnie T1CE). Uczymy nadzorowanie: ukrywamy jedną modalność, sieć ją zgaduje, a prawdziwy obraz jest wzorcem. To <b>regresja na poziomie piksela</b> (zob. 1.3).</p>
+<pre><code>class ModalitySynthesisDataset(BratsDataset):
+    def __getitem__(self, i):
+        image = torch.load(self.files[i])["image"]            # (4, 224, 224)
+        inputs = image[self.input_idx]                         # 3 pozostałe kanały
+        target = image[self.target_idx : self.target_idx + 1]  # (1, 224, 224)
+        brain  = (inputs != 0).any(dim=0, keepdim=True).float()# maska mózgu
+        return inputs, target, brain</code></pre>
+
+<h3>10.2 Generator: ten sam U-Net, inne końce</h3>
+<p><code>Unet_Generator</code> dziedziczy po <code>UNet</code>: 3 kanały wejścia, 1 kanał wyjścia i <b>liniowe</b> wyjście (bez aktywacji, bo intensywności są nieograniczone). 31 M parametrów.</p>
+<table>
+<tr><th></th><th>U-Net segmentacji</th><th>Unet_Generator</th></tr>
+<tr><td>Wejście</td><td>4</td><td>3</td></tr><tr><td>Wyjście</td><td>5 klas (logity)</td><td>1 kanał (intensywność)</td></tr>
+<tr><td>Strata</td><td>Dice + CE</td><td>masked L1 + (1 − SSIM)</td></tr>
+<tr><td>Metryki</td><td>Dice</td><td>SSIM, PSNR, MAE w masce mózgu</td></tr>
+</tbody></table>
+
+<h3>10.3 Funkcja straty: L1 i SSIM w masce mózgu</h3>
+<div class="eq">\[L=L_1+(1-\mathrm{SSIM})\qquad L_1=\frac{\sum_i M_i\,|\hat y_i-y_i|}{\sum_i M_i}\]</div>
+<p>Wszystkie sumy po pikselach mózgu (\(M = 1\)). <b>L1</b> jest stabilne, ale prowadzi do <b>rozmycia</b>: gdy sieć nie jest pewna, wartość minimalizująca średni błąd bezwzględny to mediana możliwych wartości, czyli gładka "średnia". <b>SSIM</b> (Structural Similarity) porównuje lokalną strukturę, więc karze rozmycie krawędzi:</p>
+<div class="eq">\[\mathrm{SSIM}(x,y)=\frac{(2\mu_x\mu_y+C_1)(2\sigma_{xy}+C_2)}{(\mu_x^2+\mu_y^2+C_1)(\sigma_x^2+\sigma_y^2+C_2)}\]</div>
+<p>Wszystko liczone w lokalnym oknie gaussowskim 11×11 (σ = 1,5): \(\mu\) to średnia (jasność), \(\sigma ^2\) wariancja (kontrast), \(\sigma _{xy}\) kowariancja (zgodność struktur). Stałe \(C_{1} = (0{,}01 L)^2 , C_{2} = (0{,}03 L)^2\) stabilizują dzielenie, a \(L\) to <code>data_range</code>. SSIM ∈ [−1, 1], 1 oznacza obrazy identyczne.</p>
+<h4>PSNR i MAE</h4>
+<div class="eq">\[\mathrm{MSE}=\frac{\sum_i M_i(\hat y_i-y_i)^2}{\sum_i M_i}\qquad \mathrm{PSNR}=10\log_{10}\frac{L^2}{\mathrm{MSE}}\ \text{[dB]}\]</div>
+<p>PSNR mocniej karze duże błędy (kwadrat) niż MAE. Jego wartość zależy od przyjętego \(L\) (<code>data_range</code>), więc porównuj tylko wartości policzone z tym samym \(L\).</p>
+<h4>Jak metryki reagują na zniekształcenia (z <code>docs/modality_synthesis.md</code>)</h4>
+<table>
+<tr><th>Wersja obrazu</th><th>MAE</th><th>PSNR [dB]</th><th>SSIM</th></tr>
+<tr><td>rozmycie (σ = 2)</td><td>0,369</td><td>19,8</td><td>0,452</td></tr>
+<tr><td>szum (σ = 0,3)</td><td>0,240</td><td>26,0</td><td>0,736</td></tr>
+<tr><td>przesunięcie o 4 px</td><td>0,766</td><td>14,2</td><td>0,042</td></tr>
+<tr><td>pusty obraz (same 0)</td><td>0,620</td><td>16,1</td><td>0,031</td></tr>
+</tbody></table>
+<ul>
+<li>Przesunięcie o 4 piksele daje SSIM ≈ 0, choć obraz wygląda ostro: SSIM jest bardzo czuły na przesunięcia struktur.</li>
+<li>Pusty obraz ma MAE 0,62, czyli <b>lepsze</b> niż przesunięty, wiarygodnie wyglądający (0,77): MAE i PSNR nagradzają "bezpieczne" wartości. Dlatego raportujemy wszystkie trzy metryki.</li>
+</ul>
+
+<h3>10.4 Dlaczego regresja daje rozmyte obrazy</h3>
+<p>Gdyby wzmocnienie guza mogło wystąpić w kilku miejscach z podobnym prawdopodobieństwem, najlepsza (pod L1/MSE) predykcja to <b>średnia/mediana</b> tych możliwości: rozmyta plama pośrodku. Sieć regresyjna estymuje <i>warunkową średnią</i>, a nie losuje z rozkładu. Rozwiązania: dodać składnik adwersarialny (GAN, rozdz. 11) albo modele generatywne, które losują próbki (dyfuzja, rozdz. 13). Ceną jest to, że metryki pikselowe (SSIM, MAE) mogą wyjść <b>gorsze</b> niż dla regresji, bo próbka z rozkładu nie jest średnią.</p>
+
+<h3>10.5 Skrót: T1CE wygląda jak T1</h3>
+<p>T1CE to T1 po podaniu kontrastu, więc obie modalności wyglądają niemal tak samo, poza obszarami wzmocnienia (guz, naczynia). Sieć "kopiująca" T1 osiągnie więc wysokie metryki na całym mózgu, bez nauczenia się wzmocnienia. To nie jest przeuczenie (nadmierne dopasowanie do train), tylko <b>skrót</b> (shortcut): wysoki wynik nie dowodzi, że model rozumie to, co ważne.</p>
+<p>Co zrobić, żeby ocenić uczciwie:</p>
+<ol>
+<li><b>Baseline "kopiuj T1"</b> (zero uczenia): ile z wyniku jest za darmo.</li>
+<li><b>Metryki w regionach</b>: cały mózg, zdrowa tkanka, <b>guz (WT)</b>, <b>ET</b>, <b>RC</b>. Moduł <code>synthesis_eval.py</code> liczy je ważone pikselami. Wzmocnienie jest tam, gdzie T1 nie wystarcza.</li>
+<li><b>Test zadaniowy</b>: co zrobi segmentacja na obrazach z wygenerowaną modalnością (rozdz. 15).</li>
+</ol>
+<div class="box warn"><span class="t">Uwaga o data_range</span>
+<p>W kodzie <code>data_range = 6,0</code>, a zakres T1CE (0,1–99,9 percentyl) to ok. 8,3, pełny zakres ok. 10. Ta wartość wpływa na PSNR i stałe SSIM. Przed raportowaniem wyników w pracy ustaw jedną uzasadnioną wartość (np. ok. 8) i trzymaj ją we wszystkich eksperymentach.</p></div>
+
+<h3>Ćwiczenia</h3>
+<div class="box ex"><span class="t">Ćwiczenie 10.1</span>
+<p>MSE w mózgu = 0,25 przy \(L = 6\). Policz PSNR. A przy \(L = 8\)?</p>
+<details><summary>Rozwiązanie</summary><p>L=6: 10·log10(36/0,25) = 10·log10(144) ≈ 21,6 dB. L=8: 10·log10(64/0,25) = 10·log10(256) ≈ 24,1 dB. Ten sam obraz, inny PSNR: stąd konieczność jednego L.</p></details></div>
+<div class="box ex"><span class="t">Ćwiczenie 10.2</span>
+<p>Piksel ma prawdziwą wartość 0 lub 4 z równym prawdopodobieństwem, a sieć nie ma jak rozróżnić. Jaką wartość przewidzi sieć minimalizująca MSE? A minimalizująca L1?</p>
+<details><summary>Rozwiązanie</summary><p>MSE: średnia = 2. L1: dowolna wartość z przedziału [0, 4] (przy równym rozkładzie dwupunktowym, mediana nie jest jednoznaczna), w praktyce gdzieś pośrodku. W obu przypadkach nie przewidzi 0 ani 4, czyli powstanie "rozmyta średnia".</p></details></div>
+<h3>Mini-quiz</h3>
+<details><summary>1. Dlaczego liczymy metryki tylko w masce mózgu?</summary><p>Tło to większość obrazu i jest trywialne (dokładnie 0); liczenie na całym obrazie zaniża błąd i zawyża SSIM/PSNR.</p></details>
+<details><summary>2. Dlaczego baseline "kopiuj T1" jest ważny dla syntezy T1CE?</summary><p>Pokazuje, ile wyniku wynika z samego podobieństwa T1 i T1CE. Prawdziwa wartość generatora to wzmocnienie w guzie, którego T1 nie zawiera.</p></details>
+<button class="done-btn" data-ch="ch10">Oznacz jako przeczytany</button>
+</section>
+
+<!-- =============================================================== CH 11 -->
+<section class="chapter" id="ch11">
+<h2>11. GAN i pix2pix</h2>
+
+<h3>11.1 Idea sieci generatywnych przeciwstawnych</h3>
+<p>GAN (Goodfellow i in., 2014) to gra dwóch sieci: <b>generator G</b> produkuje obrazy, <b>dyskryminator D</b> odróżnia obrazy prawdziwe od wygenerowanych. G uczy się oszukiwać D, D uczy się nie dać się oszukać. W równowadze G produkuje obrazy nie do odróżnienia od prawdziwych. Metafora: fałszerz i detektyw, którzy nawzajem się doskonalą.</p>
+<div class="eq">\[\min_G\max_D\ \ \mathbb{E}\big[\log D(x)\big]+\mathbb{E}\big[\log\big(1-D(G(z))\big)\big]\]</div>
+
+<h3>11.2 pix2pix: warunkowy GAN do tłumaczenia obrazów (Isola i in., 2017)</h3>
+<p>Przy syntezie modalności G nie startuje od szumu, tylko od <b>wejścia warunkującego</b> x (3 modalności). Dyskryminator widzi <b>parę</b> (x, obraz) i ocenia, czy obraz jest wiarygodny <i>dla tego pacjenta</i>. Taki układ to "cGAN" (conditional GAN):</p>
+<div class="eq">\[\begin{aligned}D:&\ \ \tfrac12\big[\mathrm{BCE}(D(x,y),1)+\mathrm{BCE}(D(x,G(x)),0)\big]\ G:&\ \ \mathrm{BCE}(D(x,G(x)),1)+\lambda\,\big(L_1+(1-\mathrm{SSIM})\big)\end{aligned}\]</div>
+<ul>
+<li><b>Składnik adwersarialny</b> zmusza G do ostrych, realistycznych tekstur.</li>
+<li><b>Składnik rekonstrukcyjny</b> (λ = 100) trzyma G blisko prawdziwego obrazu (bez niego G mógłby rysować realistyczne, ale niezgodne z pacjentem obrazy).</li>
+<li>BCE na logitach (<code>BCEWithLogitsLoss</code>) jest numerycznie stabilniejsze niż sigmoid + BCE osobno.</li>
+</ul>
+
+<h3>11.3 PatchGAN: dyskryminator oceniający łatki</h3>
+<p>Zamiast jednej oceny "cały obraz prawdziwy/fałszywy", PatchGAN daje <b>siatkę ocen</b>, każda dla łatki o polu recepcyjnym 70×70 px. Skupia się na lokalnej teksturze i ostrości (globalną strukturę pilnuje strata rekonstrukcyjna). Mniej parametrów, działa na dowolnym rozmiarze, w praktyce daje ostrzejsze obrazy niż dyskryminator "globalny".</p>
+<pre><code>class PatchGANDiscriminator(nn.Module):
+    def forward(self, condition, image):                   # (B,3,H,W), (B,1,H,W)
+        return self.model(torch.cat([condition, image], 1)) # (B,1,H',W') logity łatek</code></pre>
+<div class="box proj"><span class="t">Detal z Twojego kodu (ważny)</span>
+<p>W <code>Pix2PixTrainer._discriminate</code> obraz jest mnożony przez maskę mózgu przed oceną: <code>self.discriminator(inputs, image * mask)</code>. Powód: tło prawdziwego obrazu to dokładnie 0, ale wyjście generatora w tle jest dowolne (strata go nie pilnuje). Bez maskowania D mógłby odróżnić fałszywe od prawdziwych tylko po tle i nic by się nie uczył o tkance.</p></div>
+
+<h3>11.4 Pętla treningowa GAN</h3>
+<ol>
+<li>Wygeneruj <code>fake = G(inputs)</code> (jedno przejście, używane w obu krokach).</li>
+<li><b>Krok D</b>: strata na parze prawdziwej (cel 1) i fałszywej (cel 0, <code>fake.detach()</code>, żeby nie liczyć gradientu do G); aktualizuj tylko D.</li>
+<li><b>Krok G</b>: oceń <code>fake</code> dyskryminatorem (po aktualizacji D); strata adwersarialna (cel 1) + λ · rekonstrukcja; aktualizuj tylko G.</li>
+</ol>
+
+<h3>11.5 Dlaczego GAN-y są trudne</h3>
+<table>
+<tr><th>Problem</th><th>Objaw</th><th>Środek</th></tr>
+<tr><td>D wygrywa</td><td>strata D → 0, strata adwersarialna G rośnie (u Ciebie w nb09: D ≈ 0,25, G_adv ≈ 3,4)</td><td>osłabić D, zmienić lr, dodać szum do wejścia D, wzmocnić G, większa waga rekonstrukcji</td></tr>
+<tr><td>G wygrywa zbyt łatwo</td><td>D oscyluje wokół 0,5 bez nauki</td><td>wzmocnić D</td></tr>
+<tr><td>Mode collapse</td><td>G produkuje kilka podobnych obrazów</td><td>feature matching, wieloskalowy D, szum wejściowy</td></tr>
+<tr><td>Niestabilność</td><td>straty skaczą; jakość pogarsza się po poprawie</td><td>Adam z β₁=0,5, normalizacje spektralne, mniejsze lr</td></tr>
+<tr><td>Strata ≠ jakość</td><td>strata adwersarialna nie mierzy jakości</td><td>wybieraj checkpoint po metryce walidacyjnej (SSIM), nie po stracie</td></tr>
+</tbody></table>
+<p>W Twoim <code>Pix2PixTrainer</code> checkpoint jest wybierany po walidacyjnym SSIM <b>samego generatora</b>, bo strata adwersarialna oscyluje "z założenia".</p>
+
+<h3>11.6 Wersja inpaintingowa w notebooku 09</h3>
+<p>Do generowania syntetycznych guzów użyto wariantu <b>inpaintingu</b>: generator dostaje mózg dawcy z wymazanym obszarem, mapę etykiet (one-hot), maskę obszaru i maskę mózgu (10 kanałów), a rysuje cztery modalności tylko w obszarze. Wynik jest <i>kompozytem</i>: <code>brain·(region·fake + (1−region)·donor)</code>, więc poza obszarem zostaje oryginał, a D widzi też brzeg. Uczenie samonadzorowane: z prawdziwego slice'a wymazujemy guz z marginesem i prosimy o odtworzenie. Obrazy po 12 epokach były nadal gładkie i rozmyte w guzie (walidacyjny SSIM w obszarze ≈ 0,46): to typowy objaw przewagi dyskryminatora i regresji do średniej, a wynik odbił się na eksperymencie (rozdz. 14).</p>
+
+<h3>Ćwiczenia</h3>
+<div class="box ex"><span class="t">Ćwiczenie 11.1</span>
+<p>Dlaczego G nie dostaje samej straty adwersarialnej? Co mogłoby się stać?</p>
+<details><summary>Rozwiązanie</summary><p>G mógłby generować realistyczne, ale niezgodne z konkretnym pacjentem obrazy (np. wymyślić inny guz). Strata rekonstrukcyjna wiąże wynik z prawdą. Przy czystym GAN-ie dodatkowo rośnie niestabilność.</p></details></div>
+<div class="box ex"><span class="t">Ćwiczenie 11.2</span>
+<p>Strata D = 0,03, strata adwersarialna G = 4,5 i nie spada. Co to oznacza i jaką zmianę spróbujesz?</p>
+<details><summary>Rozwiązanie</summary><p>Dyskryminator łatwo odróżnia fałszywki, G nie dostaje użytecznego gradientu. Spróbuj: mniejsze lr dla D, mocniejszy G, większy udział straty rekonstrukcyjnej na początku, szum w D, dyskryminator wieloskalowy.</p></details></div>
+<h3>Mini-quiz</h3>
+<details><summary>1. Co widzi dyskryminator w pix2pix?</summary><p>Parę: warunek (3 modalności) oraz obraz (prawdziwy lub wygenerowany). Ocenia wiarygodność względem pacjenta.</p></details>
+<details><summary>2. Dlaczego wybieramy checkpoint po SSIM, a nie po stracie G?</summary><p>Strata adwersarialna nie jest miarą jakości i oscyluje; SSIM na walidacji mierzy zgodność generatora z prawdą.</p></details>
+<button class="done-btn" data-ch="ch11">Oznacz jako przeczytany</button>
+</section>
+
+<!-- =============================================================== CH 12 -->
+<section class="chapter" id="ch12">
+<h2>12. Uwaga (attention), transformery i generator w stylu ResViT</h2>
+
+<h3>12.1 Po co uwaga</h3>
+<p>Konwolucja widzi tylko lokalne otoczenie; informacja z odległych miejsc dociera dopiero po wielu warstwach. Dla syntezy T1CE z T2 i FLAIR przydaje się kontekst globalny: gdzie jest obrzęk, jak wygląda cała komora. <b>Mechanizm uwagi</b> pozwala każdemu elementowi zajrzeć do wszystkich pozostałych i zdecydować, na ile są ważne.</p>
+
+<h3>12.2 Self-attention krok po kroku</h3>
+<p>Mamy \(N\) tokenów (wektorów długości \(d\)) ułożonych w macierz <span class="m">X (N×d)</span>. Każdy token tworzy trzy wektory przez uczone macierze: <b>zapytanie</b> Q, <b>klucz</b> K, <b>wartość</b> V.</p>
+<div class="eq">\[\mathrm{Attention}(Q,K,V)=\mathrm{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}}\right)V\]</div>
+<ol>
+<li>\(Q K^{\top}\): macierz <span class="m">N×N</span> podobieństw "każdy z każdym" (token i pyta, token j odpowiada).</li>
+<li>Dzielenie przez \(\sqrt{d_{k}}\) stabilizuje wartości.</li>
+<li>Softmax po wierszach zamienia podobieństwa w wagi sumujące się do 1.</li>
+<li>Wynik to ważona suma wartości \(V\): każdy token dostaje mieszankę informacji ze wszystkich tokenów, ważoną ich istotnością.</li>
+</ol>
+<pre><code>def attention(q, k, v):                       # (B, heads, N, d)
+    scores = q @ k.transpose(-1, -2) / q.shape[-1] ** 0.5
+    return scores.softmax(dim=-1) @ v
+# w PyTorchu szybciej i oszczędniej pamięciowo (flash attention):
+out = torch.nn.functional.scaled_dot_product_attention(q, k, v)</code></pre>
+<p><b>Multi-head</b>: uwaga jest liczona równolegle w kilku "głowicach" (u Ciebie 8), każda z innymi macierzami Q/K/V, więc różne głowice uczą się różnych relacji. Wyniki łączy się i rzutuje liniowo.</p>
+<p><b>Koszt</b>: macierz uwagi to <span class="m">N × N</span>, więc pamięć i obliczenia rosną <b>kwadratowo</b> z liczbą tokenów. Dla mapy 28×28 mamy N = 784 tokeny (macierz 784×784, OK); dla pełnej mapy 224×224 byłoby N = 50 176 (macierz 2,5 mld elementów, niewykonalne). Dlatego uwaga jest stosowana na zmniejszonych mapach cech (dno U-Netu).</p>
+
+<h3>12.3 Blok transformera i ViT</h3>
+<p><b>Blok transformera</b> (pre-norm): <code>x = x + MHSA(LN(x))</code>, potem <code>x = x + MLP(LN(x))</code>. Dwa połączenia resztkowe, LayerNorm i dwuwarstwowe MLP z GELU. <b>ViT</b> (Vision Transformer, Dosovitskiy i in., 2020) dzieli obraz na łatki (np. 16×16), traktuje każdą jako token, dodaje <b>kodowanie pozycji</b> (bo uwaga sama w sobie nie zna kolejności) i stosuje stos bloków transformera. W przeciwieństwie do CNN nie ma wbudowanej lokalności, więc przy małych zbiorach bywa gorszy; hybrydy CNN + transformer łączą oba światy.</p>
+
+<h3>12.4 Generator w stylu ResViT (notebook 12)</h3>
+<p>Idea ResViT (Dalmaz i in., 2022): enkoder-dekoder konwolucyjny z <b>blokami ART</b> (aggregated residual transformer) w wąskim gardle. Każdy blok ART łączy moduł konwolucyjny (detal lokalny) z modułem transformera (kontekst globalny). Twoja implementacja:</p>
+<svg viewBox="0 0 880 200" width="100%" role="img" aria-label="Architektura ResViT-style">
+ <g stroke="currentColor" fill="none" color="#6a6a64" stroke-width="1.4" font-size="12">
+  <rect x="10" y="60" width="90" height="60" rx="6"/><rect x="120" y="60" width="90" height="60" rx="6"/><rect x="230" y="60" width="90" height="60" rx="6"/>
+  <rect x="340" y="50" width="200" height="80" rx="6" stroke="#eb6834"/>
+  <rect x="560" y="60" width="90" height="60" rx="6"/><rect x="670" y="60" width="90" height="60" rx="6"/><rect x="780" y="60" width="90" height="60" rx="6"/>
+  <path d="M100 90 H118 M210 90 H228 M320 90 H338 M540 90 H558 M650 90 H668 M760 90 H778" marker-end="url(#ar)"/>
+  <path d="M55 60 V30 H825 V58" stroke-dasharray="5 4" color="#2a78d6"/><path d="M165 60 V40 H715 V58" stroke-dasharray="5 4" color="#2a78d6"/><path d="M275 60 V50 H605 V58" stroke-dasharray="5 4" color="#2a78d6"/>
+ </g>
+ <g fill="currentColor" font-size="12" text-anchor="middle" color="#333">
+  <text x="55" y="88">stem + Res</text><text x="55" y="104">64 · 224²</text><text x="165" y="88">down + Res</text><text x="165" y="104">128 · 112²</text>
+  <text x="275" y="88">down + Res</text><text x="275" y="104">256 · 56²</text>
+  <text x="440" y="76" fill="#eb6834">4 × ART</text><text x="440" y="92">512 · 28² (784 tokeny)</text><text x="440" y="108">Res + Transformer + 1×1</text>
+  <text x="605" y="88">up + Res</text><text x="605" y="104">256 · 56²</text><text x="715" y="88">up + Res</text><text x="715" y="104">128 · 112²</text><text x="825" y="88">up + Res</text><text x="825" y="104">64 · 224²</text>
+  <text x="440" y="20" fill="#2a78d6">skip connections</text><text x="440" y="170">wyjście: konwolucja 1×1 → 1 kanał (liniowe)</text>
+ </g>
+</svg>
+<p>Blok ART w kodzie: <code>r = ResBlock(x)</code>, <code>t = Transformer(r jako tokeny)</code>, <code>x + Conv1×1(concat[r, t])</code>. 45,9 M parametrów. Trening identyczny jak pix2pix (ta sama strata i dyskryminator), więc różnica to wyłącznie architektura generatora.</p>
+<div class="box warn"><span class="t">Uczciwość nazewnictwa</span>
+<p>To jest <b>reimplementacja idei</b> ResViT, a nie oficjalna sieć: brak wstępnie wytrenowanego ViT z ImageNet, brak dwuetapowego treningu, dodane połączenia skip, inna funkcja straty niż w oryginale. W pracy nazwij ją "hybrydowym generatorem CNN i transformer w stylu ResViT".</p></div>
+
+<h3>Ćwiczenia</h3>
+<div class="box ex"><span class="t">Ćwiczenie 12.1</span>
+<p>Mapa cech 28×28 jest spłaszczona do tokenów. Ile elementów ma macierz uwagi dla jednej głowicy i jednego obrazu? Ile dla 56×56?</p>
+<details><summary>Rozwiązanie</summary><p>28×28 = 784 tokeny → 784² = 614 656 elementów. 56×56 = 3136 tokenów → 3136² ≈ 9,8 mln, czyli 16 razy więcej (kwadratowy koszt).</p></details></div>
+<div class="box ex"><span class="t">Ćwiczenie 12.2</span>
+<p>Dlaczego uwaga potrzebuje kodowania pozycji, a konwolucja nie?</p>
+<details><summary>Rozwiązanie</summary><p>Uwaga traktuje tokeny jak zbiór (wynik jest równoważny względem permutacji), więc nie wie, który token był gdzie. Konwolucja ma strukturę przestrzenną wbudowaną w sposób przesuwania filtra.</p></details></div>
+<h3>Mini-quiz</h3>
+<details><summary>1. Co oznaczają Q, K, V?</summary><p>Zapytanie (czego token szuka), klucz (co token oferuje) i wartość (informacja, którą przekazuje). Waga uwagi to podobieństwo zapytania do klucza.</p></details>
+<details><summary>2. Dlaczego uwaga jest stosowana tylko na dnie sieci?</summary><p>Koszt rośnie kwadratowo z liczbą tokenów; na zmniejszonej mapie 28×28 jest to wykonalne.</p></details>
+<button class="done-btn" data-ch="ch12">Oznacz jako przeczytany</button>
+</section>
+
+
+<!-- =============================================================== CH 13 -->
+<section class="chapter" id="ch13">
+<h2>13. Modele dyfuzyjne</h2>
+
+<h3>13.1 Intuicja</h3>
+<p>Weź czysty obraz i dodawaj do niego szum krok po kroku, aż zostanie sam szum (<b>proces w przód</b>, bez uczenia). Sieć uczy się <b>odwracać</b> ten proces: z lekko zaszumionego obrazu odgadnąć mniej zaszumiony. Po treningu generujesz nowy obraz, startując od czystego szumu i wielokrotnie "odszumiając". Zamiast jednej trudnej decyzji ("narysuj cały obraz") sieć podejmuje wiele łatwych ("popraw ten obraz trochę").</p>
+<p>Modele dyfuzyjne (Sohl-Dickstein 2015; Ho i in. 2020, DDPM) dają obecnie jedne z najlepszych jakościowo obrazów i, w przeciwieństwie do GAN-ów, trenują się stabilnie (zwykła strata MSE, bez gry dwóch sieci). Wadą jest wolna generacja: wiele przejść sieci na jeden obraz.</p>
+
+<h3>13.2 Proces w przód</h3>
+<p>Dla czasu \(t \in  [0{,}1]\) obraz zaszumiony ma postać:</p>
+<div class="eq">\[x_t=\sqrt{\bar\alpha(t)}\;x_0+\sqrt{1-\bar\alpha(t)}\;\varepsilon,\qquad \varepsilon\sim\mathcal{N}(0,I)\]</div>
+<p>\(\bar\alpha (t)\) to <b>harmonogram szumu</b> malejący od 1 (czysty obraz, \(t = 0\)) do 0 (czysty szum, \(t = 1\)). U Ciebie <b>cosinusowy</b>: \(\bar\alpha (t) = \cos ^2 (π t / 2)\). \(\bar\alpha\) to ułamek "sygnału" w obrazie: przy \(\bar\alpha  = 0{,}5\) sygnał i szum mają równą moc. Ważna cecha: <b>możesz od razu przeskoczyć do dowolnego t</b> bez symulowania kroków pośrednich, co czyni trening wydajnym.</p>
+
+<div class="demo" id="demo-diff">
+  <b>Demo: proces w przód. Wzór x<sub>t</sub> = √ᾱ·x<sub>0</sub> + √(1−ᾱ)·ε</b><br>
+  <label>czas t <input id="df-t" type="range" min="0" max="1" step="0.01" value="0.3"></label>
+  <span id="df-info"></span>
+  <canvas id="df-cv" width="520" height="170"></canvas>
+  <canvas id="df-plot" width="230" height="170"></canvas>
+</div>
+
+<h3>13.3 Czego uczy się sieć: ε, x₀ albo v</h3>
+<p>Sieć dostaje \(x_{t}\), czas \(t\) i (przy modelu warunkowym) wejście warunkujące. Można ją nauczyć przewidywać:</p>
+<table>
+<tr><th>Parametryzacja</th><th>Cel</th><th>Uwagi</th></tr>
+<tr><td><b>ε</b> (szum)</td><td>\(\varepsilon\)</td><td>klasyczne DDPM; dobrze przy małym szumie, gorzej przy bardzo dużym</td></tr>
+<tr><td><b>x₀</b></td><td>czysty obraz</td><td>intuicyjne, ale przy małym szumie mało "uczy"</td></tr>
+<tr><td><b>v</b> (velocity)</td><td>\(v = \sqrt{\bar\alpha} \varepsilon  - \sqrt{1-\bar\alpha} x_{0}\)</td><td>stabilne w całym zakresie t; zalecane przy mało krokach (Salimans &amp; Ho, 2022). <b>Twój wybór.</b></td></tr>
+</tbody></table>
+<p>Z predykcji \(v\) odzyskujesz resztę wzorami: \(x_{0} = \sqrt{\bar\alpha} x_{t} - \sqrt{1-\bar\alpha} v\), \(\varepsilon  = \sqrt{1-\bar\alpha} x_{t} + \sqrt{\bar\alpha} v\). Strata to zwykła MSE: \(L = E ‖ \hat v  - v ‖^2\) (u Ciebie liczona w masce mózgu).</p>
+<pre><code># z src/brain_mri/models/diffusion.py
+def loss(self, model, cond, x0, mask):
+    t     = torch.rand(B)                            # losowy czas z [0,1]
+    noise = torch.randn_like(x0)
+    ab    = cos(0.5*pi*t)**2                         # alfa-bar
+    x_t   = (ab.sqrt()*x0 + (1-ab).sqrt()*noise) * mask   # zaszumiony obraz (tylko w mózgu)
+    v     = ab.sqrt()*noise - (1-ab).sqrt()*x0       # cel
+    pred  = model(x_t, cond, t)                      # sieć widzi: zaszumiony cel + 3 modalności + czas
+    return (((pred - v)**2) * mask).sum() / mask.sum()</code></pre>
+
+<h3>13.4 Warunkowanie (Palette)</h3>
+<p>Do syntezy brakującej modalności sieć musi wiedzieć, <i>jaki</i> to pacjent. Najprostszy sposób (Palette, Saharia i in., 2022): dokleić 3 znane modalności jako dodatkowe <b>kanały</b> do zaszumionego obrazu docelowego: wejście ma <span class="m">1 + 3 = 4</span> kanały. Sieć widzi więc równocześnie szum do usunięcia i kontekst pacjenta.</p>
+
+<h3>13.5 Próbkowanie: DDPM vs DDIM</h3>
+<p>Start: \(x_{1} ~ \mathcal{N}(0, I)\). Dla kolejnych czasów <span class="m">t<sub>1</sub> &gt; t<sub>2</sub> &gt; … → 0</span> sieć przewiduje \(\hat x _{0}\) i \(\hat\varepsilon\), a następny obraz powstaje przez:</p>
+<div class="eq">\[x_{t'}=\sqrt{\bar\alpha(t')}\;\hat x_0+\sqrt{1-\bar\alpha(t')}\;\hat\varepsilon\qquad\text{(DDIM, deterministyczny, } \eta=0\text{)}\]</div>
+<p>Oryginalne DDPM jest <b>stochastyczne</b> (w każdym kroku dolewa szum) i potrzebuje setek–tysięcy kroków. <b>DDIM</b> (Song i in., 2021) jest deterministyczne i dobre przy 10–50 krokach; ta sama wytrenowana sieć, liczba kroków wybierana przy teście. W projekcie sprawdzasz 5, 10, 20, 50 kroków (notebook 11) i wybierasz najmniejszą liczbę bez utraty jakości.</p>
+<pre><code>x = torch.randn(shape) * mask                   # start: szum (tylko w mózgu)
+ts = torch.linspace(1.0, 0.0, steps + 1)
+for i in range(steps):
+    v   = model(x, cond, ts[i])
+    x0  = (sqrt(ab_i) * x - sqrt(1 - ab_i) * v).clamp(-4, 8) * mask   # oszacowany czysty obraz
+    eps = (x - sqrt(ab_i) * x0) / sqrt(1 - ab_i)
+    x   = (sqrt(ab_next) * x0 + sqrt(1 - ab_next) * eps) * mask       # krok DDIM
+return x0</code></pre>
+<div class="box proj"><span class="t">Sztuczki z Twojej implementacji</span>
+<ul>
+<li><b>Maska mózgu wszędzie</b>: zaszumiony obraz, strata i x̂₀ są mnożone przez maskę, więc tło jest przypięte do 0 i sieć marnuje zero pojemności na szum w tle.</li>
+<li><b>Przycinanie x̂₀</b> (<code>clamp(-4, 8)</code>): przy kilku krokach próbnik potrafi zbiec poza realny zakres z-score.</li>
+<li><b>EMA wag</b> (decay 0,999): uśredniona kopia wag daje wyraźnie lepsze i stabilniejsze próbki niż "surowe" wagi; do walidacji i testu używasz EMA.</li>
+<li><b>Wybór checkpointu po SSIM próbek</b> (EMA, 20 kroków DDIM, stałe ziarno): strata MSE niewiele mówi o jakości obrazów.</li>
+<li><b>Warm-up + cosine</b> oraz przycinanie gradientu (<code>clip_grad_norm_ 1.0</code>) stabilizują trening.</li>
+</ul></div>
+
+<h3>13.6 Sieć dyfuzyjna w projekcie</h3>
+<p><code>ConditionalDiffusionUNet</code>: U-Net w stylu DDPM/ADM, 63,3 M parametrów. Rozdzielczości 224/112/56/28, kanały 64-128-256-512, po dwa bloki resztkowe na poziom, <b>self-attention</b> na 28×28 i w środku. <b>Czas</b> jest kodowany sinusoidami, przepuszczany przez MLP i wstrzykiwany do każdego bloku jako <b>skala i przesunięcie</b> (FiLM) po GroupNorm: \(h = \mathrm{norm}(h)\cdot (1 + s(t)) + b(t)\). Dzięki temu cała sieć "wie", jak głośny jest szum.</p>
+
+<h3>13.7 Własności, które trzeba rozumieć</h3>
+<ul>
+<li><b>Próbka ≠ średnia.</b> Dyfuzja losuje jeden możliwy obraz z rozkładu warunkowego. Jest ostrzejszy niż rozmyta średnia z regresji, ale metryki pikselowe (SSIM, MAE) mogą wyjść <b>gorsze</b>. Ocena jakości powinna uwzględniać zadanie docelowe.</li>
+<li><b>Stochastyczność = informacja o niepewności.</b> Generując kilka próbek dla tego samego wejścia i licząc odchylenie standardowe po próbkach, dostajesz mapę niepewności syntezy. Wysoka w guzie i niska w zdrowej tkance znaczy, że model "wie, czego nie wie". Notebook 11 pokazuje 3 próbki i mapę odchylenia.</li>
+<li><b>Koszt inferencji.</b> Jedna synteza = <code>steps</code> przejść sieci. Trening: krok batcha 8 trwał ok. 0,26 s (31 obrazów/s); inferencja jest tańsza od kroku treningu (brak backpropa), ale wymaga np. 20 powtórzeń. Podmiana modalności w całym zbiorze (setki tysięcy slice'ów) to godziny, dlatego liczy się liczba kroków DDIM.</li>
+<li><b>2D bez spójności między plastrami</b>: sąsiednie plastry generowane niezależnie mogą nieco różnić się teksturą w osi z. Dla segmentacji 2D to nie przeszkadza, dla 3D bywa problemem.</li>
+<li><b>Dyfuzja latentna</b> (Stable Diffusion, Rombach i in., 2022): szum jest dodawany w skompresowanej przestrzeni autoenkodera, co przyspiesza trening i generację. To naturalne rozszerzenie pracy.</li>
+</ul>
+
+<h3>13.8 GAN vs dyfuzja vs regresja: tabela porównawcza</h3>
+<table>
+<tr><th></th><th>Regresja (U-Net, L1)</th><th>GAN (pix2pix)</th><th>Dyfuzja</th></tr>
+<tr><td>Wynik</td><td>1 deterministyczny obraz (średnia)</td><td>1 deterministyczny obraz (ostrzejszy)</td><td>próbka z rozkładu; wiele możliwych</td></tr>
+<tr><td>Trening</td><td>stabilny, szybki</td><td>niestabilny (gra G–D)</td><td>stabilny (MSE), długi</td></tr>
+<tr><td>Inferencja</td><td>1 przejście</td><td>1 przejście</td><td>10–50 przejść</td></tr>
+<tr><td>Metryki pikselowe</td><td>zwykle najlepsze (SSIM, MAE)</td><td>pośrednie</td><td>mogą być gorsze</td></tr>
+<tr><td>Ostrość / tekstura</td><td>rozmyta</td><td>ostra, ale może halucynować</td><td>ostra i różnorodna</td></tr>
+<tr><td>Niepewność</td><td>brak</td><td>brak</td><td>z wariancji próbek</td></tr>
+</tbody></table>
+
+<h3>Ćwiczenia</h3>
+<div class="box ex"><span class="t">Ćwiczenie 13.1</span>
+<p>Dla \(\bar\alpha (t) = \cos ^2 (π t/2)\) policz \(\bar\alpha\) przy \(t = 0; 0{,}5; 1\) i odpowiednie współczynniki \(\sqrt{\bar\alpha}\), \(\sqrt{1-\bar\alpha}\).</p>
+<details><summary>Rozwiązanie</summary><p>t = 0: ᾱ = 1 (√ᾱ = 1, √(1−ᾱ) = 0): czysty obraz. t = 0,5: ᾱ = cos²(π/4) = 0,5 (√ᾱ ≈ 0,707, √(1−ᾱ) ≈ 0,707): równa moc sygnału i szumu. t = 1: ᾱ = 0 (czysty szum).</p></details></div>
+<div class="box ex"><span class="t">Ćwiczenie 13.2</span>
+<p>Dla \(x_{0} = 2\), \(\varepsilon  = -1\) i \(\bar\alpha  = 0{,}64\) policz \(x_{t}\), \(v\) i sprawdź, że odzyskujesz \(x_{0}\) ze wzoru na v.</p>
+<details><summary>Rozwiązanie</summary><p>√ᾱ = 0,8; √(1−ᾱ) = 0,6. x_t = 0,8·2 + 0,6·(−1) = 1,0. v = 0,8·(−1) − 0,6·2 = −2,0. Odzysk: x₀ = √ᾱ x_t − √(1−ᾱ) v = 0,8·1,0 − 0,6·(−2,0) = 0,8 + 1,2 = 2,0 ✓.</p></details></div>
+<div class="box ex"><span class="t">Ćwiczenie 13.3</span>
+<p>Po treningu SSIM próbek dyfuzji jest niższe niż pix2pix, ale obrazy wyglądają ostrzej. Czy model jest gorszy? Jak to rozstrzygnąć w pracy?</p>
+<details><summary>Rozwiązanie</summary><p>Niekoniecznie: SSIM nagradza zgodność ze średnią/prawdą pikselowo, a próbka z rozkładu może się od niej różnić. Rozstrzygają: (1) metryki w regionach istotnych (guz, ET), (2) wynik zadania docelowego (segmentacja na obrazach z wygenerowaną modalnością), (3) analiza różnorodności i niepewności.</p></details></div>
+<h3>Mini-quiz</h3>
+<details><summary>1. Dlaczego nie trzeba symulować wszystkich kroków dodawania szumu w treningu?</summary><p>Rozkład \(x_{t}\) jest znany w postaci zamkniętej, więc od razu losujesz t i liczysz x_t wzorem.</p></details>
+<details><summary>2. Co daje EMA wag?</summary><p>Uśredniona kopia wag redukuje szum optymalizacji i daje stabilniejsze, lepsze próbki. Do testu używa się wag EMA.</p></details>
+<details><summary>3. Dlaczego DDIM pozwala na mniej kroków niż DDPM?</summary><p>Jest deterministyczny i traktuje odszumianie jako gładką trajektorię, którą można próbkować rzadziej; DDPM jest stochastyczny i wymaga drobnych kroków.</p></details>
+<button class="done-btn" data-ch="ch13">Oznacz jako przeczytany</button>
+</section>
+
+<!-- =============================================================== CH 14 -->
+<section class="chapter" id="ch14">
+<h2>14. Dane syntetyczne dla rzadkich klas: projekt eksperymentu i wnioski</h2>
+<p>To rozdział o <b>metodologii</b>: jak zaprojektować eksperyment, żeby jego wynik coś znaczył, nawet gdy jest negatywny (notebooki 09–10).</p>
+
+<h3>14.1 Hipoteza</h3>
+<p>Klasy ET i RC są rzadkie, więc sieć uczy się ich słabo. <b>Hipoteza H1</b>: dodanie syntetycznych obrazów z dokładnymi maskami (guzy z innych pacjentów wstawione w nowe mózgi) poprawi Dice na ET i RC.</p>
+
+<h3>14.2 Jak generować dane syntetyczne</h3>
+<ol>
+<li><b>Etykiety z prawdziwych plastrów</b> z ET lub RC (≥ 30 pikseli).</li>
+<li><b>Dawca</b>: plaster innego pacjenta o podobnym rozmiarze mózgu i małym guzie.</li>
+<li><b>Transformacja afiniczna</b> mapy etykiet (obrót ±25°, skala 0,85–1,2, odbicie) i <b>przeniesienie</b> w losowe miejsce w mózgu dawcy (≥ 90% guza musi zostać w mózgu).</li>
+<li><b>Wypełnienie obrazu</b>: generatorem GAN (inpainting, notebook 09) albo <b>przeszczepem prawdziwej tkanki</b> (notebook 10, "copy-paste").</li>
+<li>Maska syntetycznego obrazu jest <b>dokładna z konstrukcji</b>: to ta sama mapa, którą wstawiłeś.</li>
+</ol>
+<p>Ta sama procedura rozmieszczania w obu wersjach to <b>kontrola eksperymentalna</b>: jedyna różnica to źródło tekstury (generowana vs prawdziwa).</p>
+
+<h3>14.3 Szkielet eksperymentu: sześć wariantów</h3>
+<table>
+<tr><th>Wariant</th><th>Strumień treningowy</th><th>Pytanie, na które odpowiada</th></tr>
+<tr><td><b>A</b></td><td>prawdziwe slice'y</td><td>baseline</td></tr>
+<tr><td><b>B</b></td><td>70% prawdziwych + 30% <i>prawdziwych</i> plastrów ET/RC z augmentacją geometryczną</td><td><b>kontrola</b>: efekt samej nadreprezentacji</td></tr>
+<tr><td><b>C</b></td><td>70% prawdziwych + 30% syntetycznych (GAN)</td><td>hipoteza H1 (GAN)</td></tr>
+<tr><td><b>D</b></td><td>tylko syntetyczne (GAN)</td><td>test wiarygodności obrazów</td></tr>
+<tr><td><b>E</b></td><td>70% prawdziwych + 30% przeszczepionych</td><td>H1 bez generatora</td></tr>
+<tr><td><b>F</b></td><td>tylko przeszczepione</td><td>wiarygodność samej idei wstawiania guzów</td></tr>
+</tbody></table>
+<p>Każdy wariant: ten sam U-Net, ta sama strata, ta sama liczba kroków i batchy (6 × 1000 batchy po 32), dwa ziarna (D, F jedno). Tylko <i>skład danych</i> się zmienia.</p>
+
+<h3>14.4 Dlaczego akurat te kontrole</h3>
+<ul>
+<li><b>B vs A</b>: czy sam wzrost udziału rzadkich klas pomaga.</li>
+<li><b>C vs B</b> (kluczowe): czy <i>syntetyczne obrazy</i> dają coś ponad nadreprezentację. Gdyby tylko C vs A, zysk mógłby wynikać z B.</li>
+<li><b>D</b>: jeśli sieć trenowana tylko na syntetyce działa na prawdziwych danych, obrazy są wiarygodne; jeśli nie, mamy "lukę domeny" (domain gap).</li>
+<li><b>E, F</b> (ablacja generatora): jeśli E/F działają dobrze, a C/D źle, winna jest jakość generatora, nie idea.</li>
+</ul>
+
+<h3>14.5 Wyniki (test, per pacjent, Dice, pacjenci z daną klasą)</h3>
+<table>
+<tr><th>Wariant</th><th>WT</th><th>TC</th><th>ET</th><th>RC</th></tr>
+<tr><td>A real</td><td>0,819</td><td>0,679</td><td>0,684</td><td>0,607</td></tr>
+<tr><td>B real + aug</td><td>0,819</td><td>0,678</td><td>0,679</td><td>0,613</td></tr>
+<tr><td>C real + GAN</td><td>0,819</td><td>0,665</td><td>0,671</td><td>0,568</td></tr>
+<tr><td>D tylko GAN</td><td>0,635</td><td>0,525</td><td>0,543</td><td>0,262</td></tr>
+<tr><td>E real + przeszczep</td><td>0,828</td><td>0,672</td><td>0,673</td><td>0,609</td></tr>
+<tr><td>F tylko przeszczep</td><td>0,824</td><td>0,671</td><td>0,674</td><td>0,605</td></tr>
+</tbody></table>
+<p>Rozrzut między ziarnami samego A: ET 0,671 vs 0,697, RC 0,581 vs 0,633.</p>
+
+<h3>14.6 Interpretacja (jak czytać taki wynik)</h3>
+<ol>
+<li><b>Żaden strumień nie poprawił ET/RC względem A.</b> Różnice A, B, E (rzędu 0,005) są mniejsze niż rozrzut między ziarnami: to szum, nie efekt.</li>
+<li><b>GAN pogorszył RC</b> (C vs B: −0,045, p &lt; 0,001): syntetyczne obrazy są niewiarygodne i wprowadzają błąd domeny.</li>
+<li><b>Przeszczep jest lepszy od GAN-a</b> (E vs C: RC +0,041), ale nie lepszy od B: prawdziwa tekstura usuwa szkodę, nie dodaje zysku.</li>
+<li><b>F ≈ A</b>: model trenowany <i>wyłącznie</i> na przeszczepionych guzach działa prawie jak trenowany na prawdziwych danych (RC 0,605 vs 0,607). Rozmieszczanie prawdziwych guzów w nowych mózgach wystarczy do nauki; wąskim gardłem w D była fałszywa tekstura GAN-a. To najciekawszy wynik.</li>
+<li><b>D załamuje się</b> (RC 0,26): w logach walidacyjny Dice spadał z 0,61 do 0,37, a strata treningowa spadała do 0,05, czyli sieć uczyła się łatwo rozpoznawalnych artefaktów generatora, które nie przenoszą się na prawdziwe obrazy.</li>
+</ol>
+<div class="box"><span class="t">Lekcje, które zostają</span>
+<ul>
+<li><b>Walidacja ≠ test.</b> B wyglądał dobrze na walidacji (0,824 vs 0,796), a na teście przewaga znikła.</li>
+<li><b>Niska strata treningowa na danych syntetycznych jest ostrzeżeniem, a nie sukcesem</b>: dane są łatwe, bo niewiarygodne.</li>
+<li><b>Pseudoreplikacja p-value</b> (skany tego samego pacjenta): wiele "istotnych" różnic miało wielkość rzędu 0,002–0,01 Dice. Patrz rozdz. 7.4.</li>
+<li><b>Wynik negatywny z kontrolami jest wynikiem.</b> Brak poprawy ET/RC, plus informacja, że przyczyną nie jest samo wstawianie guzów, plus wskazanie, że generator jest wąskim gardłem, to kompletny rozdział pracy.</li>
+</ul></div>
+
+<h3>14.7 Powiązana literatura (do zweryfikowania)</h3>
+<ul>
+<li>Shin i in., 2018, "Medical Image Synthesis for Data Augmentation and Anonymization using GANs": pix2pix generujący MRI z map guza (BraTS 2015), poprawa segmentacji przy augmentacji.</li>
+<li>Foroozandeh i Eklund (2020): generator etykiet + SPADE (BraTS 2018).</li>
+<li>Zespół "Faking It" (BraTS 2023 i 2024, zadanie po leczeniu z klasą RC): GliGAN, wstawianie syntetycznych guzów do zdrowych skanów.</li>
+<li>Med-DDPM (Dorjsembe i in.): 3D dyfuzja warunkowana maskami. Hu i in. (2023): syntetyczne guzy wątroby (idea przeszczepiania).</li>
+</ul>
+<p>Twoja kontrybucja nie jest "pierwszą próbą takiej syntezy", tylko <b>kontrolowanym rozdzieleniem efektu nadreprezentacji od efektu syntetycznych obrazów</b> oraz porównaniem trzech sposobów wstawiania guza (nic, przeszczep, GAN), osobno dla ET i RC.</p>
+
+<h3>Ćwiczenia</h3>
+<div class="box ex"><span class="t">Ćwiczenie 14.1</span>
+<p>Ktoś porównuje model trenowany na real + syntetycznych z modelem tylko na real i widzi poprawę ET o 0,02. Jakie pytanie zadasz i jaką kontrolę dodasz?</p>
+<details><summary>Rozwiązanie</summary><p>Czy poprawa nie wynika z samego zwiększenia liczby/udziału rzadkich przykładów albo augmentacji. Kontrola: ten sam udział rzadkich przykładów, ale prawdziwych (wariant B). Do tego kilka ziaren i test statystyczny na poziomie pacjenta.</p></details></div>
+<div class="box ex"><span class="t">Ćwiczenie 14.2</span>
+<p>Strata treningowa wariantu C jest znacznie niższa niż A i B (0,146 vs 0,25 i 0,21), a wynik na teście nie jest lepszy. Wytłumacz.</p>
+<details><summary>Rozwiązanie</summary><p>Syntetyczne plastry są łatwe (gładkie guzy, wyraźne artefakty), więc strata treningowa spada, ale sieć uczy się rozpoznawać cechy syntetyczne, a nie rzeczywiste guzy. Niska strata ≠ lepsza generalizacja.</p></details></div>
+<h3>Mini-quiz</h3>
+<details><summary>1. Co dowodzi, że winny był generator, a nie idea wstawiania guzów?</summary><p>Wariant F (tylko przeszczep prawdziwej tkanki) osiąga wynik zbliżony do A, podczas gdy D (tylko GAN) załamuje się. Tylko źródło tekstury się różni.</p></details>
+<details><summary>2. Dlaczego trzeba kontrolować rozmieszczenie w E i C tak samo?</summary><p>Żeby jedyną różnicą było źródło tekstury; inaczej nie dałoby się przypisać różnicy wyniku do generatora.</p></details>
+<button class="done-btn" data-ch="ch14">Oznacz jako przeczytany</button>
+</section>
+
+
+<!-- =============================================================== CH 15 -->
+<section class="chapter" id="ch15">
+<h2>15. Cel pracy: czy opłaca się generować brakującą modalność?</h2>
+<p>To jest sedno Twojej pracy inżynierskiej i miejsce, w którym zbiegają się wszystkie poprzednie rozdziały: segmentacja (6–8), syntezy (10–13) i metodologia (7, 14).</p>
+
+<h3>15.1 Pytanie badawcze</h3>
+<p>Gdy jednej z czterech sekwencji MRI brakuje, mamy trzy sposoby postępowania. Który jest najlepszy i czy generowanie (kosztowne) jest warte zachodu?</p>
+<ol>
+<li><b>Nic nie robić, użyć modelu 3-wejściowego</b> trenowanego bez tej modalności.</li>
+<li><b>Użyć modelu 4-wejściowego odpornego na brak</b> (trenowanego z losowym wyłączaniem modalności, "modality dropout").</li>
+<li><b>Wygenerować brakującą modalność</b> i podać ją do modelu 4-wejściowego.</li>
+</ol>
+
+<h3>15.2 Warianty eksperymentu</h3>
+<table>
+<tr><th>Wariant</th><th>Opis</th><th>Co kontroluje</th></tr>
+<tr><td><b>R</b></td><td>cztery prawdziwe modalności (górna granica)</td><td>ile traci się przy braku</td></tr>
+<tr><td><b>M</b></td><td>model 3-wejściowy trenowany bez X</td><td>baza "bez generowania"</td></tr>
+<tr><td><b>Z</b></td><td>model 4-wejściowy, brakująca modalność zastąpiona zerami przy teście</td><td>naiwny brak</td></tr>
+<tr><td><b>S3</b></td><td>model 4-wejściowy trenowany z modality dropout</td><td><b>najtrudniejsza baza bez generatora</b></td></tr>
+<tr><td>S1</td><td>model R, brakująca modalność podmieniona syntetyczną tylko przy teście</td><td>niedopasowanie train/test</td></tr>
+<tr><td><b>S2</b></td><td>trening i test na syntetycznej modalności</td><td>pełna ścieżka z syntezą</td></tr>
+<tr><td>S4</td><td>mieszanka prawdziwych i syntetycznych X w treningu</td><td>połączenie</td></tr>
+</tbody></table>
+<div class="box"><span class="t">Dlaczego S3 jest kluczowa</span>
+<p>Informacja o modalności X nie pojawia się z niczego: generator widzi tylko 3 pozostałe. Może dodać wyuczony prior ("jak wygląda wzmocnienie przy takim T2/FLAIR"), ale nie nową informację z pomiaru. Jeśli model z modality dropout (bez generatora) działa tak samo dobrze, generowanie się nie opłaca, bo jest tylko dodatkowym kosztem. To jest odpowiednik wariantu B z eksperymentu 9: kontrola, bez której nie wiadomo, skąd zysk.</p></div>
+
+<h3>15.3 Najpierw sprawdź, ile jest do zyskania (etap 0)</h3>
+<p>Wytrenuj segmentery z czterema wejściami (R) oraz cztery warianty 3-wejściowe (bez T1, bez T1CE, bez T2, bez FLAIR). Różnica R − M<sub>X</sub> to maksymalny możliwy zysk dla modalności X. Jeśli brak T2 kosztuje 0,003 Dice, nie ma czego ratować. Spodziewam się największego spadku dla T1CE (definiuje ET) lub FLAIR (obrzęk), ale to trzeba zmierzyć, nie zgadywać.</p>
+
+<h3>15.4 Cross-fitting: jak uniknąć subtelnego wycieku</h3>
+<p>Problem: jeśli generator uczysz na zbiorze treningowym i potem syntetyzujesz modalność dla <i>tego samego</i> zbioru treningowego, to na treningu syntetyczne obrazy są "za dobre" (generator widział te obrazy, może je częściowo zapamiętać), a na teście gorsze. Segmenter uczy się na nierealistycznie dobrych danych i przy teście dostaje gorszy wejściowy obraz. To przesunięcie rozkładu zaniża wyniki S2.</p>
+<p><b>Cross-fitting</b>: dziel pacjentów treningowych na k foldów; dla każdego folda wytrenuj generator na pozostałych k−1 i wygeneruj modalność dla folda, którego generator nie widział (out-of-fold). Dla zbioru walidacyjnego i testowego użyj generatora wytrenowanego na całym treningu. Koszt: k treningów generatora (u dyfuzji to realny koszt, więc k = 2 jest kompromisem).</p>
+
+<h3>15.5 Oceny: obrazowa i zadaniowa</h3>
+<ul>
+<li><b>Jakość obrazu</b> (SSIM, PSNR, MAE) w regionach (mózg, guz, ET, RC) i baseline "kopiuj T1". To pierwszy filtr.</li>
+<li><b>Jakość zadania</b>: Dice i HD95 segmentacji w wariantach z 15.2, per pacjent, kilka ziaren, testy sparowane (po pacjentach, nie skanach). To jest decydujący wynik.</li>
+<li>Sprawdź, czy jakość syntezy koreluje z jakością segmentacji. Bywa, że nie: obraz może wyglądać gorzej, a dawać lepszą segmentację, lub odwrotnie.</li>
+</ul>
+
+<h3>15.6 Kolejność prac (propozycja podziału na notebooki)</h3>
+<table>
+<tr><th>#</th><th>Notebook</th><th>Treść</th></tr>
+<tr><td>13</td><td><code>missing_modality_gap</code></td><td>R i M<sub>X</sub> dla każdej modalności: ile jest do zyskania</td></tr>
+<tr><td>14</td><td><code>modality_dropout_baseline</code></td><td>S3 i Z (bez generatora); opcjonalnie 3D</td></tr>
+<tr><td>15</td><td><code>synthesis_baselines</code></td><td>U-Net, pix2pix: jakość obrazu w regionach</td></tr>
+<tr><td>16</td><td><code>crossfit_synthesis</code></td><td>generatory out-of-fold dla całego zbioru</td></tr>
+<tr><td>17</td><td><code>segmentation_with_synthetic</code></td><td>S1, S2, S4 na 2D U-Necie</td></tr>
+<tr><td>18</td><td><code>stronger_generators</code></td><td>ResViT-style, dyfuzja (notebooki 11–12 jako punkt wyjścia)</td></tr>
+<tr><td>19</td><td><code>segmentation_consistent_synthesis</code></td><td>strata zadaniowa z zamrożonego segmentera</td></tr>
+<tr><td>20</td><td><code>final_segmentation_3d</code></td><td>najlepszy generator × 3D U-Net, wszystkie warianty</td></tr>
+<tr><td>21</td><td><code>analysis</code></td><td>zbiorcza analiza, wykresy do pracy</td></tr>
+</tbody></table>
+<p>Numeracja jest propozycją (obecnie masz notebooki do 12). Jeśli czas jest krótki, rdzeniem są: gap (13), baza bez generatora (14), baseline'owa synteza (15), cross-fit (16), segmentacja z syntetyczną modalnością (17), ewaluacja końcowa (20, 21).</p>
+
+<h3>15.7 Pomysł wyróżniający: synteza świadoma zadania</h3>
+<p>Zamiast uczyć generator tylko na zgodność pikselową, dodaj do jego straty składnik z <b>zamrożonego segmentera</b>: kara za różnicę między segmentacją na obrazie syntetycznym a segmentacją na prawdziwym (lub prawdą). Generator uczy się więc zachowywać informację istotną dla zadania, nawet kosztem pikselowego podobieństwa. Pasuje do GAN-ów i modeli regresyjnych; przy dyfuzji trudniejsze (trzeba różniczkować przez próbnik). To dobry kandydat na "autorski wkład".</p>
+
+<h3>15.8 Jak to opisać w pracy</h3>
+<ol>
+<li><b>Wprowadzenie</b>: problem kliniczny (brakujące sekwencje), cel i pytania badawcze.</li>
+<li><b>Prace powiązane</b>: segmentacja BraTS (U-Net, nnU-Net), synteza modalności (pix2pix, ResViT, SynDiff, MM-GAN), dane syntetyczne (GliGAN, Shin 2018, Med-DDPM). Zweryfikuj każdy wpis w Google Scholar.</li>
+<li><b>Dane i preprocessing</b> (rozdz. 5), <b>modele</b> (rozdz. 6, 8, 10–13), <b>protokół eksperymentu</b> (rozdz. 7, 15).</li>
+<li><b>Wyniki</b>: tabele z rozrzutem, testy sparowane, wykresy; wyniki w regionach.</li>
+<li><b>Dyskusja</b>: dlaczego tak wyszło, wyniki negatywne, ograniczenia (2D, jeden zbiór, mało ziaren, generator).</li>
+<li><b>Dalsze prace</b>: dyfuzja latentna, generacja 3D, synteza świadoma zadania.</li>
+</ol>
+
+<h3>Ćwiczenia</h3>
+<div class="box ex"><span class="t">Ćwiczenie 15.1</span>
+<p>Wyniki: R = 0,82, M = 0,78, S3 = 0,80, S2 = 0,81. Co możesz powiedzieć o opłacalności generowania i co jeszcze sprawdzisz?</p>
+<details><summary>Rozwiązanie</summary><p>S2 − S3 = 0,01 to jedyny "zysk z generatora" ponad prostą bazę. Sprawdź rozrzut między ziarnami, test sparowany po pacjentach, wielkość efektu w klasach (ET), koszt (czas, złożoność) i czy 0,01 jest praktycznie istotne. Duża część różnicy R − M (0,04) jest odzyskiwana już przez S3 (0,02), bez generatora.</p></details></div>
+<div class="box ex"><span class="t">Ćwiczenie 15.2</span>
+<p>Wyjaśnij własnymi słowami, po co cross-fitting.</p>
+<details><summary>Rozwiązanie</summary><p>Żeby segmenter w treningu widział syntetyczne obrazy o takiej samej jakości, jaką dostanie na teście. Bez tego generator "zna" pacjentów treningowych, więc ich syntetyczne obrazy są lepsze niż testowe i wyniki są zaniżone lub niewiarygodne.</p></details></div>
+<h3>Mini-quiz</h3>
+<details><summary>1. Czemu model z modality dropout jest ważną bazą?</summary><p>Pokazuje, ile odporności na brak daje samo uczenie, bez generatora. Jeśli generator go nie pobija, jego koszt się nie zwraca.</p></details>
+<button class="done-btn" data-ch="ch15">Oznacz jako przeczytany</button>
+</section>
+
+<!-- =============================================================== CH 16 -->
+<section class="chapter" id="ch16">
+<h2>16. Dobre praktyki, pułapki, słownik i dalsza nauka</h2>
+
+<h3>16.1 Checklista przed uruchomieniem treningu</h3>
+<ol>
+<li>Kształty i zakresy danych sprawdzone na jednym batchu; etykiety w oczekiwanym zbiorze (<code>y.unique()</code>).</li>
+<li>Split po pacjentach, brak przecieku (<code>subject_id</code>).</li>
+<li>Strata na jednym małym batchu spada prawie do zera (test przeuczenia).</li>
+<li>Pamięć GPU: sprawdź <b>szczytowe</b> zużycie, nie tylko czy ruszyło (spillowanie = 10× wolniej).</li>
+<li>Ziarna ustawione; wyniki z kilku ziaren.</li>
+<li>Checkpointy najlepszy i ostatni; możliwość wznowienia dla długich treningów.</li>
+<li>Walidacja liczy się tak samo, jak wynik końcowy (ten sam kod metryk).</li>
+</ol>
+
+<h3>16.2 Katalog pułapek, które wystąpiły w tym projekcie</h3>
+<table>
+<tr><th>Pułapka</th><th>Gdzie</th><th>Objaw</th><th>Lekarstwo</th></tr>
+<tr><td>Wyciek: skany jednego pacjenta w train i test</td><td>split danych</td><td>zawyżone wyniki testu</td><td>split po <code>subject_id</code></td></tr>
+<tr><td>Skrót: T1CE ≈ T1</td><td>synteza</td><td>wysokie SSIM bez nauki wzmocnienia</td><td>baseline "kopiuj T1", metryki w guzie/ET</td></tr>
+<tr><td>Walidacja ≠ test</td><td>eksperyment 9</td><td>B lepszy na val, równy na teście</td><td>decyduj na teście, kilka ziaren</td></tr>
+<tr><td>Pseudoreplikacja</td><td>testy statystyczne</td><td>p zbyt małe</td><td>agregacja po pacjentach, bootstrap</td></tr>
+<tr><td>Niska strata na danych syntetycznych</td><td>wariant C, D</td><td>strata ↓, test bez poprawy</td><td>uznaj to za sygnał niewiarygodności</td></tr>
+<tr><td>Entropia ≈ odległość od brzegu</td><td>niepewność</td><td>wysoki AUROC bez wartości dodanej</td><td>porównuj z trywialnym detektorem</td></tr>
+<tr><td>Dice vs HD95 się rozjeżdżają</td><td>2D vs 3D</td><td>lepszy Dice, gorsze HD95</td><td>raportuj kilka metryk, postprocessing</td></tr>
+<tr><td>Dice globalny vs per pacjent</td><td>nnU-Net vs własne</td><td>niezgodne liczby</td><td>jedna definicja we wszystkich porównaniach</td></tr>
+<tr><td>GroupNorm na 3 kanałach</td><td>ResViT</td><td>błąd wymiarów</td><td>najpierw konwolucja do 64 kanałów</td></tr>
+<tr><td>Batch za duży dla GPU (spill)</td><td>dyfuzja bs16</td><td>krok 8 s zamiast 0,5 s</td><td>mniejszy batch, patrz max_memory</td></tr>
+<tr><td>Klasa datasetu w notebooku (Windows)</td><td>DataLoader</td><td>błąd serializacji workerów</td><td>klasy w <code>src/</code></td></tr>
+<tr><td>Wybór epoki po zbiorze, na którym raportujesz</td><td>ogólne</td><td>zawyżony wynik</td><td>wybór na walidacji, raport na teście</td></tr>
+</tbody></table>
+
+<h3>16.3 Higiena eksperymentów</h3>
+<ul>
+<li>Jeden notebook = jedno pytanie. Wyniki zapisuj do plików (<code>checkpoints/&lt;prefix&gt;_*</code>), by kolejne notebooki mogły je wczytać.</li>
+<li>Kod współdzielony w <code>src/</code>, w notebookach tylko wywołania i wykresy.</li>
+<li>Domyślne ustawienia w sekcji konfiguracji na górze, przełączniki <code>RETRAIN_*</code>, żeby nie nadpisywać wyników przez przypadek.</li>
+<li>Zapisuj konfigurację razem z wynikiem (ziarno, epoki, lr, wersja danych).</li>
+<li>Wynik negatywny z kontrolami też trafia do pracy.</li>
+</ul>
+
+<h3>16.4 Słownik pojęć</h3>
+<table>
+<tr><th>Pojęcie</th><th>Wyjaśnienie</th></tr>
+<tr><td>Aktywacja</td><td>nieliniowa funkcja po warstwie (ReLU, sigmoid, SiLU, GELU)</td></tr>
+<tr><td>Adam / AdamW</td><td>optymalizator z adaptacyjnym tempem uczenia; AdamW poprawnie rozdziela weight decay</td></tr>
+<tr><td>Attention (uwaga)</td><td>mechanizm pozwalający elementowi ważyć informacje ze wszystkich pozostałych</td></tr>
+<tr><td>Baseline</td><td>proste rozwiązanie odniesienia</td></tr>
+<tr><td>Batch / mini-batch</td><td>porcja danych do jednego kroku optymalizatora</td></tr>
+<tr><td>BatchNorm / GroupNorm / InstanceNorm / LayerNorm</td><td>warstwy normalizujące aktywacje po różnych osiach</td></tr>
+<tr><td>bf16</td><td>16-bitowy format liczb z zakresem jak float32; do mixed precision</td></tr>
+<tr><td>Bootstrap</td><td>losowanie ze zwracaniem do oszacowania niepewności</td></tr>
+<tr><td>Checkpoint</td><td>zapis stanu modelu (i optymalizatora)</td></tr>
+<tr><td>Cross-fitting</td><td>generowanie danych dla folda modelem, który go nie widział</td></tr>
+<tr><td>DDIM / DDPM</td><td>deterministyczne / stochastyczne próbkowanie z modelu dyfuzyjnego</td></tr>
+<tr><td>Dice</td><td>2|P∩G|/(|P|+|G|), miara nakładania obszarów</td></tr>
+<tr><td>EMA</td><td>wykładnicza średnia krocząca wag modelu</td></tr>
+<tr><td>Epoka</td><td>jedno przejście przez zbiór treningowy (u dyfuzji: ustalona liczba kroków)</td></tr>
+<tr><td>Entropia</td><td>miara rozlania rozkładu prawdopodobieństwa (niepewności)</td></tr>
+<tr><td>GAN</td><td>generator i dyskryminator trenowane przeciwko sobie</td></tr>
+<tr><td>Gradient</td><td>wektor pochodnych straty po parametrach</td></tr>
+<tr><td>HD95</td><td>95. percentyl odległości Hausdorffa między powierzchniami</td></tr>
+<tr><td>Hiperparametr</td><td>ustawienie wybierane przed treningiem (lr, batch, liczba epok)</td></tr>
+<tr><td>Inpainting</td><td>uzupełnianie wymazanego fragmentu obrazu</td></tr>
+<tr><td>Logity</td><td>surowe wyjścia sieci przed softmaksem</td></tr>
+<tr><td>Loss (strata)</td><td>różniczkowalna miara błędu, którą minimalizujemy</td></tr>
+<tr><td>Memmap</td><td>mapowanie pliku w pamięci; czytanie tylko potrzebnych fragmentów</td></tr>
+<tr><td>Modality dropout</td><td>losowe wyłączanie modalności w treningu</td></tr>
+<tr><td>NIfTI</td><td>format plików wolumenów medycznych (.nii.gz)</td></tr>
+<tr><td>Patch</td><td>wycinek obrazu/wolumenu używany w treningu</td></tr>
+<tr><td>PatchGAN</td><td>dyskryminator oceniający lokalne łatki</td></tr>
+<tr><td>Przeuczenie</td><td>dopasowanie do szumu treningu, spadek jakości na nowych danych</td></tr>
+<tr><td>PSNR / SSIM / MAE</td><td>metryki jakości obrazu (szczytowy sygnał-szum, podobieństwo strukturalne, średni błąd)</td></tr>
+<tr><td>Pole recepcyjne</td><td>obszar wejścia wpływający na jeden neuron</td></tr>
+<tr><td>Pseudoreplikacja</td><td>traktowanie zależnych obserwacji jak niezależnych</td></tr>
+<tr><td>Skip connection</td><td>połączenie omijające, przenoszące cechy z wcześniejszej warstwy</td></tr>
+<tr><td>Sliding window</td><td>inferencja wolumenu przesuwanym oknem z uśrednianiem</td></tr>
+<tr><td>Softmax</td><td>zamiana logitów na rozkład prawdopodobieństwa</td></tr>
+<tr><td>U-Net</td><td>sieć enkoder-dekoder ze skip connections do segmentacji</td></tr>
+<tr><td>Weight decay</td><td>kara za duże wagi (regularyzacja)</td></tr>
+<tr><td>Z-score</td><td>normalizacja: odjęcie średniej i podzielenie przez odchylenie std</td></tr>
+</tbody></table>
+
+<h3>16.5 Plan nauki (propozycja na 8 tygodni)</h3>
+<table>
+<tr><th>Tydzień</th><th>Rozdziały</th><th>Zadanie praktyczne</th></tr>
+<tr><td>1</td><td>1–2</td><td>zbuduj sieć XOR w NumPy; zrób wykres krzywych uczenia</td></tr>
+<tr><td>2</td><td>3–4</td><td>napisz mały CNN w PyTorchu na MNIST/CIFAR; policz parametry</td></tr>
+<tr><td>3</td><td>5</td><td>przejrzyj w notebooku 01 jeden slice, jego histogram i maskę; sprawdź z-score ręcznie</td></tr>
+<tr><td>4</td><td>6–7</td><td>przeczytaj <code>unet.py</code>, <code>losses.py</code>, <code>metrics.py</code>; policz Dice ręcznie dla jednego przypadku</td></tr>
+<tr><td>5</td><td>8–9</td><td>przejdź notebook 08 i 07; odtwórz jedną krzywą coverage</td></tr>
+<tr><td>6</td><td>10–11</td><td>uruchom notebook 04/05 na małym podzbiorze; policz baseline "kopiuj T1"</td></tr>
+<tr><td>7</td><td>12–13</td><td>przeczytaj <code>resvit.py</code> i <code>diffusion.py</code>; narysuj schemat z pamięci</td></tr>
+<tr><td>8</td><td>14–15</td><td>zaplanuj notebooki 13–21; napisz plan rozdziału o metodologii</td></tr>
+</tbody></table>
+
+<h3>16.6 Literatura i źródła (do weryfikacji w Google Scholar)</h3>
+<ul>
+<li><b>Podręczniki</b>: Goodfellow, Bengio, Courville, <i>Deep Learning</i> (dostępny online); Zhang i in., <i>Dive into Deep Learning</i> (d2l.ai); Murphy, <i>Probabilistic Machine Learning</i>.</li>
+<li><b>Segmentacja</b>: Ronneberger i in. 2015 (U-Net); Oktay i in. 2018 (Attention U-Net); Isensee i in. 2021 (nnU-Net); Çiçek i in. 2016 (3D U-Net).</li>
+<li><b>BraTS</b>: de Verdier i in. 2024 (arXiv 2405.18368, BraTS 2024 post-treatment).</li>
+<li><b>GAN-y</b>: Goodfellow i in. 2014; Isola i in. 2017 (pix2pix).</li>
+<li><b>Transformery</b>: Vaswani i in. 2017 (Attention is All You Need); Dosovitskiy i in. 2020 (ViT); Dalmaz i in. 2022 (ResViT).</li>
+<li><b>Dyfuzja</b>: Ho i in. 2020 (DDPM); Song i in. 2021 (DDIM); Salimans &amp; Ho 2022 (v-prediction); Saharia i in. 2022 (Palette); Özbey i in. 2023 (SynDiff); Rombach i in. 2022 (latent diffusion).</li>
+<li><b>Dane syntetyczne w MRI</b>: Shin i in. 2018; Foroozandeh &amp; Eklund 2020; zespół Faking It (GliGAN); Dorjsembe i in. (Med-DDPM).</li>
+<li><b>Statystyka</b>: Wilcoxon 1945; Efron &amp; Tibshirani, <i>An Introduction to the Bootstrap</i>.</li>
+</ul>
+
+<h3>16.7 Quiz końcowy (sprawdź, czy rozumiesz całość)</h3>
+<details><summary>1. Opisz drogę jednego slice'a od pliku NIfTI do tensora wchodzącego do U-Netu.</summary><p>Wczytanie 4 modalności, clip 1–99 percentyla w mózgu, z-score w mózgu (tło = 0), wybór plastra z zakresu z, crop/pad do 224×224, walidacja, zapis jako <code>.pt</code>; DataLoader składa batch <code>(B, 4, 224, 224)</code>.</p></details>
+<details><summary>2. Czym różni się Dice globalny od Dice per pacjent i kiedy którego używasz?</summary><p>Globalny: sumowanie voxeli po całym zbiorze (szybki, w trakcie treningu, zdominowany przez duże guzy). Per pacjent: Dice każdego pacjenta, uśredniony (BraTS, testy statystyczne).</p></details>
+<details><summary>3. Dlaczego 3D U-Net jest trenowany na patchach i jak składasz wynik?</summary><p>Cały wolumen nie mieści się w pamięci. Trening na losowych patchach 96³ (połowa na guzie); inferencja sliding window z nakładaniem 50% i wagą gaussowską.</p></details>
+<details><summary>4. Dlaczego wynik "AUROC entropii 0,96" nie dowodzi wartości entropii?</summary><p>Trywialna odległość od brzegu dawała 0,97: entropia głównie koduje geometrię.</p></details>
+<details><summary>5. Dlaczego regresja L1 daje rozmyte obrazy i jak to naprawiają GAN i dyfuzja?</summary><p>Minimalizuje średni błąd, więc przewiduje średnią/medianę możliwości. GAN dodaje składnik adwersarialny (ostrość), dyfuzja losuje próbkę z rozkładu.</p></details>
+<details><summary>6. Co robi EMA i dlaczego checkpoint dyfuzji wybierasz po SSIM próbek?</summary><p>EMA uśrednia wagi dla stabilniejszych próbek. Strata MSE nie mierzy jakości obrazu; SSIM próbek z EMA mierzy rzeczywisty wynik generacji.</p></details>
+<details><summary>7. Jak zaprojektujesz eksperyment, żeby sprawdzić, czy dane syntetyczne poprawiają klasę rzadką?</summary><p>Baseline (A), kontrola nadreprezentacji z prawdziwymi danymi (B), wariant z syntetyką (C), test wiarygodności (D), ablacja źródła tekstury (E, F), kilka ziaren, test sparowany po pacjentach, osobno dla klas rzadkich.</p></details>
+<details><summary>8. Co to cross-fitting i kiedy go potrzebujesz?</summary><p>Generowanie danych dla folda przez model, który go nie widział; potrzebny, gdy generator uczony na zbiorze treningowym ma tworzyć dane dla tego samego zbioru treningowego.</p></details>
+<details><summary>9. Dlaczego p &lt; 0,001 przy różnicy 0,003 Dice nie przekonuje?</summary><p>Mała wielkość efektu, możliwa pseudoreplikacja (skany tego samego pacjenta), niewiadomy rozrzut między ziarnami.</p></details>
+<details><summary>10. Jak sprawdzisz, czy generowanie brakującej modalności się opłaca?</summary><p>Porównaj S2/S4 z bazami M (3 wejścia) i S3 (modality dropout) oraz z R, na tym samym teście, per pacjent, z kilkoma ziarnami; porównaj też koszt.</p></details>
+
+<div class="box proj"><span class="t">Na koniec</span>
+<p>Ten kurs nie zastąpi własnego eksperymentowania. Najlepszy sposób nauki to: przeczytać rozdział, otworzyć odpowiedni plik w repo, <b>zmienić jedną rzecz</b> (lr, liczbę kanałów, funkcję straty), uruchomić na małym podzbiorze i zobaczyć, co się stanie. Każdy opisany tu eksperyment w Twoim projekcie zaczął się od takiego pytania.</p></div>
+<button class="done-btn" data-ch="ch16">Oznacz jako przeczytany</button>
+</section>
+
+<footer style="margin-top:60px;color:var(--muted);font-size:13px">Kurs wygenerowany na podstawie repozytorium BraTS_thesis. Liczby z plików w <code>checkpoints/</code>; odwołania do literatury podane z pamięci i wymagają weryfikacji.</footer>
+</main>
+
+<script>
+/* ---------- helpers ---------- */
+function $(id){return document.getElementById(id)}
+function safeGet(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}}
+function safeSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+
+/* ---------- theme ---------- */
+function toggleTheme(){
+  var cur=document.documentElement.getAttribute('data-theme');
+  var dark=cur?cur==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var nxt=dark?'light':'dark';
+  document.documentElement.setAttribute('data-theme',nxt); safeSet('kurs_theme',nxt);
+}
+(function(){var t=safeGet('kurs_theme',null); if(t) document.documentElement.setAttribute('data-theme',t);})();
+
+/* ---------- TOC + progress ---------- */
+var done=safeGet('kurs_done',{});
+function buildToc(){
+  var toc=$('toc'); var html='';
+  document.querySelectorAll('section.chapter').forEach(function(sec){
+    var h2=sec.querySelector('h2'); if(!h2) return;
+    html+='<a href="#'+sec.id+'" data-ch="'+sec.id+'" class="h2">'+h2.textContent+'</a>';
+    var n=0;
+    sec.querySelectorAll('h3').forEach(function(h3){
+      n++; if(!h3.id) h3.id=sec.id+'-s'+n;
+      html+='<a href="#'+h3.id+'" class="h3">'+h3.textContent+'</a>';
+    });
+  });
+  toc.innerHTML=html;
+  toc.querySelectorAll('a').forEach(function(a){a.addEventListener('click',function(){$('side').classList.remove('open')})});
+}
+function refreshProgress(){
+  var all=document.querySelectorAll('section.chapter'); var n=0;
+  all.forEach(function(sec){
+    var d=!!done[sec.id]; if(d) n++;
+    var link=document.querySelector('#toc a.h2[data-ch="'+sec.id+'"]'); if(link) link.classList.toggle('done',d);
+    var btn=sec.querySelector('.done-btn'); if(btn){btn.classList.toggle('on',d); btn.textContent=d?'✓ Przeczytane':'Oznacz jako przeczytany';}
+  });
+  $('progress').style.width=(all.length?100*n/all.length:0)+'%';
+}
+function resetProgress(){done={};safeSet('kurs_done',done);refreshProgress()}
+document.addEventListener('click',function(e){
+  var b=e.target.closest&&e.target.closest('.done-btn'); if(!b) return;
+  var id=b.getAttribute('data-ch'); done[id]=!done[id]; safeSet('kurs_done',done); refreshProgress();
+});
+buildToc(); refreshProgress();
+
+/* ---------- demo: gradient descent ---------- */
+(function(){
+  var cv=$('gd-cv'); if(!cv) return; var ctx=cv.getContext('2d');
+  var f=function(w){return (w-3)*(w-3)+0.3*Math.sin(3*w)};
+  var g=function(w){return 2*(w-3)+0.9*Math.cos(3*w)};
+  var X0=-3,X1=8,Y0=-2,Y1=36;
+  function px(w){return 30+(w-X0)/(X1-X0)*(cv.width-50)}
+  function py(y){return cv.height-24-(y-Y0)/(Y1-Y0)*(cv.height-40)}
+  function draw(path){
+    ctx.clearRect(0,0,cv.width,cv.height); ctx.fillStyle='#fff'; ctx.fillRect(0,0,cv.width,cv.height);
+    ctx.strokeStyle='#ddd'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(30,py(0)); ctx.lineTo(cv.width-10,py(0)); ctx.stroke();
+    ctx.strokeStyle='#2a78d6'; ctx.lineWidth=2.5; ctx.beginPath();
+    for(var w=X0;w<=X1;w+=0.02){var x=px(w),y=py(f(w)); if(w===X0)ctx.moveTo(x,y); else ctx.lineTo(x,y)} ctx.stroke();
+    if(path&&path.length){
+      ctx.strokeStyle='#eb6834'; ctx.fillStyle='#eb6834'; ctx.lineWidth=1.5; ctx.beginPath();
+      path.forEach(function(w,i){var x=px(w),y=py(Math.min(f(w),Y1)); if(i)ctx.lineTo(x,y); else ctx.moveTo(x,y)}); ctx.stroke();
+      path.forEach(function(w,i){var x=px(w),y=py(Math.min(f(w),Y1)); ctx.beginPath(); ctx.arc(x,y,i===path.length-1?6:3,0,6.3); ctx.fill()});
+    }
+    ctx.fillStyle='#555'; ctx.font='12px sans-serif'; ctx.fillText('w',cv.width-14,py(0)-4); ctx.fillText('L(w)',4,14);
+  }
+  function run(){
+    var w=parseFloat($('gd-w0').value), lr=parseFloat($('gd-lr').value), n=parseInt($('gd-n').value);
+    var path=[w], diverged=false;
+    for(var i=0;i<n;i++){w=w-lr*g(w); path.push(w); if(!isFinite(w)||Math.abs(w)>1e3){diverged=true;break}}
+    draw(path);
+    var last=path[path.length-1];
+    $('gd-out').textContent='start w='+path[0].toFixed(2)+'  lr='+lr+'  kroki='+(path.length-1)+'\nkoniec w='+(diverged?'∞ (rozbiegło się)':last.toFixed(3))+'   L(w)='+(diverged?'∞':f(last).toFixed(3))+(diverged?'\nlearning rate za duży: kroki skaczą coraz dalej':'');
+  }
+  $('gd-go').addEventListener('click',run);['gd-w0','gd-lr','gd-n'].forEach(function(id){$(id).addEventListener('input',run)});
+  run();
+})();
+
+/* ---------- demo: convolution ---------- */
+(function(){
+  var cin=$('cv-in'); if(!cin) return; var cout=$('cv-out'); var W=200,H=200;
+  var a=cin.getContext('2d'), b=cout.getContext('2d');
+  a.fillStyle='#303030'; a.fillRect(0,0,W,H);
+  var grd=a.createLinearGradient(0,0,W,0); grd.addColorStop(0,'#404040'); grd.addColorStop(1,'#a0a0a0'); a.fillStyle=grd; a.fillRect(0,0,W,H);
+  a.fillStyle='#f0f0f0'; a.beginPath(); a.arc(70,80,40,0,6.3); a.fill();
+  a.fillStyle='#101010'; a.fillRect(110,110,60,50);
+  a.fillStyle='#d0d0d0'; a.fillRect(125,40,45,12);
+  a.strokeStyle='#fff'; a.lineWidth=2; a.beginPath(); a.moveTo(20,170); a.lineTo(100,140); a.stroke();
+  var K={id:[0,0,0,0,1,0,0,0,0],blur:[1/9,1/9,1/9,1/9,1/9,1/9,1/9,1/9,1/9],edgex:[-1,0,1,-2,0,2,-1,0,1],edgey:[-1,-2,-1,0,0,0,1,2,1],sharp:[0,-1,0,-1,5,-1,0,-1,0],lap:[0,1,0,1,-4,1,0,1,0]};
+  function apply(){
+    var src=a.getImageData(0,0,W,H).data, gray=new Float32Array(W*H);
+    for(var i=0;i<W*H;i++) gray[i]=src[4*i]*0.3+src[4*i+1]*0.59+src[4*i+2]*0.11;
+    var kn=$('cv-k').value, k=K[kn], out=b.createImageData(W,H), edge=(kn==='edgex'||kn==='edgey'||kn==='lap');
+    var minv=1e9,maxv=-1e9;
+    for(var y=1;y<H-1;y++)for(var x=1;x<W-1;x++){
+      var s=0; for(var j=-1;j<=1;j++)for(var i=-1;i<=1;i++) s+=gray[(y+j)*W+(x+i)]*k[(j+1)*3+(i+1)];
+      var v=edge?Math.abs(s):s; var idx=4*(y*W+x);
+      v=Math.max(0,Math.min(255,v)); out.data[idx]=out.data[idx+1]=out.data[idx+2]=v; out.data[idx+3]=255;
+    }
+    b.putImageData(out,0,0);
+    $('cv-info').textContent='jądro (3×3): ['+k.map(function(v){return +v.toFixed(2)}).join(', ')+']'+(edge?'   (pokazano wartość bezwzględną)':'');
+  }
+  $('cv-k').addEventListener('change',apply); apply();
+})();
+
+/* ---------- demo: Dice / IoU / HD95 painter ---------- */
+(function(){
+  var cg=$('dc-g'); if(!cg) return; var cp=$('dc-p'); var N=14, S=20;
+  var G=new Uint8Array(N*N), P=new Uint8Array(N*N);
+  function draw(c,arr,color){
+    var x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height);
+    for(var i=0;i<N;i++)for(var j=0;j<N;j++){ if(arr[j*N+i]){x.fillStyle=color;x.fillRect(i*S,j*S,S,S)} x.strokeStyle='#e5e5e5'; x.strokeRect(i*S+.5,j*S+.5,S,S)}
+  }
+  function surface(arr){
+    var pts=[]; for(var j=0;j<N;j++)for(var i=0;i<N;i++){ if(!arr[j*N+i]) continue;
+      var nb=[[1,0],[-1,0],[0,1],[0,-1]], edge=false;
+      nb.forEach(function(d){var x=i+d[0],y=j+d[1]; if(x<0||y<0||x>=N||y>=N||!arr[y*N+x]) edge=true}); if(edge) pts.push([i,j]);}
+    return pts;
+  }
+  function hd95(A,B){
+    var a=surface(A), b=surface(B), d=[];
+    a.forEach(function(p){var m=1e9; b.forEach(function(q){m=Math.min(m,Math.hypot(p[0]-q[0],p[1]-q[1]))}); d.push(m)});
+    b.forEach(function(p){var m=1e9; a.forEach(function(q){m=Math.min(m,Math.hypot(p[0]-q[0],p[1]-q[1]))}); d.push(m)});
+    d.sort(function(x,y){return x-y}); var idx=Math.min(d.length-1,Math.ceil(0.95*d.length)-1); return d[idx];
+  }
+  function update(){
+    draw(cg,G,'#2a78d6'); draw(cp,P,'#eb6834');
+    var g=0,p=0,i=0; for(var k=0;k<N*N;k++){g+=G[k];p+=P[k]; if(G[k]&&P[k]) i++}
+    var dice,iou,h;
+    if(g===0&&p===0){dice=1;iou=1;h=0}
+    else if(g===0||p===0){dice=0;iou=0;h=374}
+    else{dice=2*i/(g+p); iou=i/(g+p-i); h=hd95(G,P)}
+    $('dc-out').textContent='|G|='+g+'  |P|='+p+'  |G∩P|='+i+'\nDice = 2·'+i+'/('+g+'+'+p+') = '+dice.toFixed(3)+'\nIoU  = '+iou.toFixed(3)+'\nHD95 = '+(h===374?'374 (kara BraTS: jedna maska pusta)':h.toFixed(2)+' komórek')+
+      '\n(oba puste → Dice 1, HD95 0; jedna pusta → Dice 0, HD95 374)';
+  }
+  function paint(c,arr){
+    var state=null;
+    function at(e){var r=c.getBoundingClientRect(); var t=e.touches?e.touches[0]:e; var x=Math.floor((t.clientX-r.left)/r.width*N), y=Math.floor((t.clientY-r.top)/r.height*N); return (x<0||y<0||x>=N||y>=N)?-1:y*N+x}
+    function set(e){var k=at(e); if(k<0) return; if(state===null) state=arr[k]?0:1; arr[k]=state; update()}
+    c.addEventListener('mousedown',function(e){state=null;set(e); e.preventDefault()});
+    c.addEventListener('mousemove',function(e){if(e.buttons===1) set(e)});
+    c.addEventListener('touchstart',function(e){state=null;set(e);e.preventDefault()},{passive:false});
+    c.addEventListener('touchmove',function(e){set(e);e.preventDefault()},{passive:false});
+  }
+  paint(cg,G); paint(cp,P);
+  $('dc-clear').addEventListener('click',function(){G.fill(0);P.fill(0);update()});
+  $('dc-demo').addEventListener('click',function(){G.fill(0);P.fill(0);
+    for(var j=3;j<10;j++)for(var i=3;i<10;i++) if((i-6)*(i-6)+(j-6)*(j-6)<=11) G[j*N+i]=1;
+    for(var j=4;j<11;j++)for(var i=5;i<12;i++) if((i-8)*(i-8)+(j-7)*(j-7)<=11) P[j*N+i]=1;
+    P[1*N+12]=1; P[1*N+11]=1; update()});
+  update();
+})();
+
+/* ---------- demo: forward diffusion ---------- */
+(function(){
+  var cv=$('df-cv'); if(!cv) return; var plot=$('df-plot'), ctx=cv.getContext('2d'), pc=plot.getContext('2d');
+  var S=160, x0=new Float32Array(S*S), eps=new Float32Array(S*S);
+  function gauss(){var u=0,v=0; while(!u)u=Math.random(); while(!v)v=Math.random(); return Math.sqrt(-2*Math.log(u))*Math.cos(6.2831853*v)}
+  for(var y=0;y<S;y++)for(var x=0;x<S;x++){
+    var d1=Math.hypot(x-60,y-70), d2=Math.hypot(x-105,y-95), v=-0.8;
+    if(d1<42) v=0.9; if(d1<42&&d1>30) v=0.3; if(d2<24) v=0.7; if(x>20&&x<45&&y>115&&y<140) v=-0.2;
+    x0[y*S+x]=v; eps[y*S+x]=gauss();
+  }
+  function show(arr,ox){var im=ctx.createImageData(S,S); for(var i=0;i<S*S;i++){var v=Math.max(0,Math.min(255,(arr[i]*0.5+0.5)*255)); im.data[4*i]=im.data[4*i+1]=im.data[4*i+2]=v; im.data[4*i+3]=255} 
+    var tmp=document.createElement('canvas'); tmp.width=S;tmp.height=S; tmp.getContext('2d').putImageData(im,0,0); ctx.drawImage(tmp,ox,5,S,S)}
+  function run(){
+    var t=parseFloat($('df-t').value), ab=Math.pow(Math.cos(0.5*Math.PI*t),2), sa=Math.sqrt(ab), sn=Math.sqrt(1-ab);
+    var xt=new Float32Array(S*S); for(var i=0;i<S*S;i++) xt[i]=sa*x0[i]+sn*eps[i];
+    ctx.fillStyle='#fff'; ctx.fillRect(0,0,cv.width,cv.height); show(x0,0); show(eps,180); show(xt,360);
+    ctx.fillStyle='#333'; ctx.font='12px sans-serif'; ctx.fillText('x₀ (czysty)',50,168); ctx.fillText('ε (szum)',230,168); ctx.fillText('x_t',410,168);
+    $('df-info').textContent='  ᾱ='+ab.toFixed(3)+'  √ᾱ (sygnał)='+sa.toFixed(3)+'  √(1−ᾱ) (szum)='+sn.toFixed(3);
+    pc.fillStyle='#fff'; pc.fillRect(0,0,plot.width,plot.height);
+    pc.strokeStyle='#ccc'; pc.strokeRect(25.5,10.5,195,135);
+    function curve(fn,col){pc.strokeStyle=col; pc.lineWidth=2; pc.beginPath(); for(var k=0;k<=100;k++){var tt=k/100,yy=fn(tt); var X=25+tt*195,Y=145-yy*135; if(k)pc.lineTo(X,Y); else pc.moveTo(X,Y)} pc.stroke()}
+    curve(function(tt){return Math.pow(Math.cos(0.5*Math.PI*tt),2)},'#2a78d6');
+    curve(function(tt){return Math.sqrt(1-Math.pow(Math.cos(0.5*Math.PI*tt),2))},'#eb6834');
+    pc.fillStyle='#000'; pc.beginPath(); pc.arc(25+t*195,145-ab*135,4,0,6.3); pc.fill();
+    pc.fillStyle='#2a78d6'; pc.font='11px sans-serif'; pc.fillText('ᾱ(t)',30,25); pc.fillStyle='#eb6834'; pc.fillText('√(1−ᾱ)',150,40); pc.fillStyle='#333'; pc.fillText('t →',195,160);
+  }
+  $('df-t').addEventListener('input',run); run();
+})();
+</script>
+</body>
+</html>

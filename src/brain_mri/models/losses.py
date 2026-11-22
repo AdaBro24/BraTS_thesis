@@ -18,8 +18,8 @@ class DiceLoss(nn.Module):
         num_classes = pred.shape[1]
         probs = F.softmax(pred, dim=1)
 
-        target_one_hot = F.one_hot(target, num_classes=num_classes)
-        target_one_hot = target_one_hot.permute(0, 3, 1, 2).float()
+        # (B, *spatial) -> (B, C, *spatial); works for 2D (H, W) and 3D (Z, H, W) inputs alike
+        target_one_hot = F.one_hot(target, num_classes=num_classes).movedim(-1, 1).float()
 
         if not self.include_background:
             probs = probs[:, 1:]
@@ -27,7 +27,7 @@ class DiceLoss(nn.Module):
 
         # Batch Dice: sum over the whole batch, so a class absent from one slice
         # does not yield a ~1.0 loss term for that slice
-        dims = (0, 2, 3)
+        dims = (0, *range(2, pred.ndim))
         intersection = torch.sum(probs * target_one_hot, dims)
         cardinality = torch.sum(probs + target_one_hot, dims)
 

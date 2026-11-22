@@ -19,11 +19,14 @@ class Trainer:
             device: torch.device | str = 'cuda' if torch.cuda.is_available() else 'cpu',
             checkpoint_dir: Path | str = 'checkpoints',
             checkpoint_name: str = 'best_unet.pt',
-            scheduler: torch.optim.lr_scheduler.LRScheduler | torch.optim.lr_scheduler.ReduceLROnPlateau | None = None
+            scheduler: torch.optim.lr_scheduler.LRScheduler | torch.optim.lr_scheduler.ReduceLROnPlateau | None = None,
+            spatial_dims: int = 2
             ):
                 
                 self.device = torch.device(device)
-                self.model = model.to(self.device, memory_format=torch.channels_last)
+                # 2D models use channels_last, 3D models channels_last_3d
+                self.memory_format = torch.channels_last if spatial_dims == 2 else torch.channels_last_3d
+                self.model = model.to(self.device, memory_format=self.memory_format)
                 # bf16 autocast on GPU: tensor cores, ~half the activation memory, no GradScaler needed
                 self.use_amp = self.device.type == "cuda"
                 torch.backends.cudnn.benchmark = True
@@ -50,7 +53,7 @@ class Trainer:
 
         pbar = tqdm(self.train_loader, desc="Training", leave=False)
         for images, masks in pbar:
-            images = images.to(self.device, non_blocking=True, memory_format=torch.channels_last)
+            images = images.to(self.device, non_blocking=True, memory_format=self.memory_format)
             masks = masks.to(self.device, non_blocking=True)
             self.optimizer.zero_grad(set_to_none=True)
             with torch.autocast(device_type=self.device.type, dtype=torch.bfloat16, enabled=self.use_amp):
@@ -76,7 +79,7 @@ class Trainer:
 
         pbar = tqdm(loader, desc="Evaluation", leave=False)
         for images, masks in pbar:
-            images = images.to(self.device, non_blocking=True, memory_format=torch.channels_last)
+            images = images.to(self.device, non_blocking=True, memory_format=self.memory_format)
             masks = masks.to(self.device, non_blocking=True)
 
             with torch.autocast(device_type=self.device.type, dtype=torch.bfloat16, enabled=self.use_amp):
