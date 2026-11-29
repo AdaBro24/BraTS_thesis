@@ -11,6 +11,7 @@ scikit-learn
 
 # --- Visualization ---
 matplotlib
+SciencePlots
 plotly
 nbformat
 scikit-image
