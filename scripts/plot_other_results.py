@@ -1,7 +1,7 @@
 """Redraw the figures of groups 01, 02 and 04 in the SciencePlots style from the saved CSV files.
 
 Covers every figure whose data is in checkpoints/*.csv:
-  01: per_patient_dice_hd95_2d_vs_3d
+  (01 is drawn by scripts/plot_baselines.py)
   02: diffusion11_t1ce_curves, resvit12_t1ce_curves
   04: synth09_gan_curves, synth09_training_curves, synth09_test_dice,
       transplant10_training_curves, transplant10_test_dice
@@ -197,7 +197,6 @@ def test_dice(per_patient: pd.DataFrame, arms, gain_arms, prefix: str) -> None:
 
 def main() -> None:
     use_science_style()
-    per_patient_2d_vs_3d()
     diffusion_curves()
     resvit_curves()
     gan_curves()

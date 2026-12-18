@@ -5,6 +5,7 @@ from torch.utils.data import DataLoader
 from tqdm.auto import tqdm
 
 from brain_mri.models.losses import masked_ssim
+from brain_mri.training.history import save_history
 
 
 class SynthesisTrainer:
@@ -106,6 +107,7 @@ class SynthesisTrainer:
             self.history["val_ssim"].append(m["ssim"])
             self.history["val_psnr"].append(m["psnr"])
             self.history["lr"].append(self.optimizer.param_groups[0]["lr"])
+            save_history(self.history, self.checkpoint_dir / f"{Path(self.checkpoint_name).stem}_history.csv")
 
             print(
                 f"Epoch [{epoch:02d}/{epochs:02d}] | "

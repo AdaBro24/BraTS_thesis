@@ -36,6 +36,11 @@ SUBFOLDERS = {"05_missing_modality": [
     ("segsynth14_flair_*", "FLAIR"),
 ]}
 SKIP = ["*_hist_*", "*_gen_*_history.csv", "*.pt", "*.pth", "*.ckpt"]
+# Baseline figures drawn with the old *global per-class* Dice (notebooks 02, 03, 08). They are replaced by the figures
+# of scripts/plot_baselines.py, which use the same per-patient region protocol as notebooks 09-14 (see docs/evaluation_protocol.md).
+SKIP += ["test_dice.png", "test_dice_attention.png", "test_dice_nnunet.png", "test_dice_unet3d_vs_2d.png",
+         "per_patient_dice_hd95_2d_vs_3d.png", "per_patient_metrics_2d_vs_3d.csv",
+         "learning_curves_unet3d.png", "learning_curves_nnunet.png", "pipeline_*.png"]
 
 
 def match(name, pats):

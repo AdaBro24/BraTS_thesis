@@ -40,7 +40,7 @@ figure.wide{grid-column:1/-1}.tablewrap{overflow-x:auto;margin:6px 0 12px}
 table{border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}th,td{padding:4px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 th{font-weight:600;color:var(--mut);position:sticky;top:0;background:var(--bg)}td:first-child,th:first-child,td.l,th.l{text-align:left}
 details{margin:8px 0}summary{cursor:pointer;color:var(--mut);font-size:13px}.note{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:12px 0;font-size:14px}
-ul.files{margin:4px 0 10px;padding-left:20px;font-size:13px;color:var(--mut)}.small{font-size:12px;color:var(--mut)}
+.badge{display:inline-block;margin-left:4px;padding:0 6px;border:1px solid var(--line);border-radius:999px;color:var(--mut);font-size:11px}ul.files{margin:4px 0 10px;padding-left:20px;font-size:13px;color:var(--mut)}.small{font-size:12px;color:var(--mut)}
 """
 
 
@@ -80,11 +80,22 @@ def csv_block(path: Path) -> str:
     return f"<details><summary>{link}: {info}, tylko do pobrania</summary><div class='small'>Podgląd pierwszych 8 wierszy</div>{df_table(df.head(8))}</details>"
 
 
+REDRAWN_PREFIXES = ("baselines_", "pipeline_", "diffusion11_t1ce_curves", "resvit12_t1ce_curves", "synth09_gan_curves",
+                    "synth09_training_curves", "synth09_test_dice", "transplant10_training_curves", "transplant10_test_dice",
+                    "modalnosci_")
+REDRAWN_SUFFIXES = ("_training_curves.png", "_test_dice.png", "segsynth14_summary.png")
+
+
+def is_redrawn(name: str) -> bool:
+    return name.startswith(REDRAWN_PREFIXES) or name.endswith(REDRAWN_SUFFIXES)
+
+
 def figures(paths) -> str:
     out = []
     for p in paths:
         cls = ' class="wide"' if any(k in p.name for k in ("examples", "training_curves", "test_dice", "summary")) else ""
-        out.append(f'<figure{cls}><a href="{rel(p)}"><img loading="lazy" src="{rel(p)}" alt="{esc(p.stem)}"></a><figcaption>{esc(p.name)}</figcaption></figure>')
+        badge = "" if is_redrawn(p.name) else ' <span class="badge">stary styl: wymaga ponownego uruchomienia notebooka</span>'
+        out.append(f'<figure{cls}><a href="{rel(p)}"><img loading="lazy" src="{rel(p)}" alt="{esc(p.stem)}"></a><figcaption>{esc(p.name)}{badge}</figcaption></figure>')
     return f'<div class="grid">{"".join(out)}</div>'
 
 
@@ -169,6 +180,9 @@ def build() -> str:
         "<!doctype html><html lang='pl'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
         f"<title>BraTS: wyniki</title><style>{CSS}</style></head><body><header><h1>BraTS 2024: wyniki eksperymentów</h1>"
         f"<p class='lead'>Segmentacja guzów glejowych i brakująca modalność. {n} plików w <code>results/</code>. Strona jest generowana skryptem <code>scripts/build_results_html.py</code>.</p>"
+        "<div class='note'><b>Protokół.</b> Dice i HD95 liczone są wszędzie tak samo: po pacjentach, na całych wolumenach testowych, dla regionów WT, TC, ET i RC "
+        "(konwencja BraTS dla pustych masek). Tabele podają średnią po pacjentach, u których region występuje w masie referencyjnej. "
+        "Szczegóły i różnice w budżecie treningu: <a href='../docs/evaluation_protocol.md'>docs/evaluation_protocol.md</a>.</div>"
         f"<nav>{nav}</nav></header><main>{''.join(body)}</main></body></html>"
     )
 

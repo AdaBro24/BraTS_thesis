@@ -5,6 +5,7 @@ from torch.utils.data import DataLoader
 from tqdm.auto import tqdm
 
 from brain_mri.models.metrics import compute_dice_stats, dice_from_stats
+from brain_mri.training.history import save_history
 
 class Trainer:
     """Manages the training, validation and checkpointing"""
@@ -112,6 +113,7 @@ class Trainer:
             self.history["val_loss"].append(val_loss)
             self.history["val_mean_dice"].append(val_dice["mean"])
             self.history["lr"].append(self.optimizer.param_groups[0]["lr"])
+            save_history(self.history, self.checkpoint_dir / f"{Path(self.checkpoint_name).stem}_history.csv")
 
             dice_details = ", ".join(f"{k}: {v:.2f}" for k, v in val_dice.items() if k != "mean")
             print(
