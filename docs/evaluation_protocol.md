@@ -51,8 +51,7 @@ należy porównywać wprost:
 | Eksperyment | Epok segmentera (po 1000 batchy) |
 |---|---|
 | 09 (rzadkie klasy), 10 (transplant), 13 (T1CE, starszy bieg) | 6 |
-| 14, T1CE, T1, FLAIR | 15 |
-| 14, T2 | 30 dla R, M, S U-Net, S pix2pix, S diffusion; 15 dla S ResViT |
+| 14, T1CE, T1, T2, FLAIR | 15 |
 
 ## Jakość syntezy (SSIM, PSNR, MAE)
 Jedno spójne źródło to `segsynth14_<modalność>_generator_quality.csv` z notebooka 14: cztery generatory na tych samych
