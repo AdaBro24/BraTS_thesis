@@ -1,0 +1,2 @@
+epoch,train_loss,val_loss,val_mean_dice,lr
+1,0.23101263999938965,0.4002223388896775,0.7329,0.0001

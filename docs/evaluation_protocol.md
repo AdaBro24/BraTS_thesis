@@ -63,3 +63,19 @@ służą do porównań między generatorami.
 Każdy wykres w `results/` jest rysowany ze zapisanych CSV skryptami z `scripts/` (styl SciencePlots,
 `brain_mri.plotting.use_science_style()`). `python scripts/make_all_figures.py` odtwarza je wszystkie. Nowe treningi
 zapisują historię do CSV automatycznie (`brain_mri.training.history.save_history`).
+
+## Legacy learning curves (digitised)
+
+The training histories of the 2D U-Net, Attention U-Net, leaky U-Net and of the T1CE
+U-Net generator / pix2pix were never saved as tables, and retraining would overwrite the
+checkpoints behind all reported results. `scripts/redraw_legacy_curves.py` therefore reads
+the curves from the original PNGs (calibrated on grid lines and tick values; originals kept
+in `checkpoints/_legacy_png/`), writes `checkpoints/learning_curves*_digitized.csv` and redraws
+the figures in the common style. Check against the checkpoints: best epoch identical in all
+five runs, best Dice / SSIM within 0.001.
+
+## Statistical tests and diagrams
+
+`scripts/stat_tests.py` -> `checkpoints/stats_baselines.csv`, `stats_missing_modality.csv`
+(paired Wilcoxon, alpha = 0.01, no multiple-comparison correction).
+`scripts/make_diagrams.py` -> `results/thesis_figures/{architektura,dataset_uml,training_uml}.{png,pdf}`.
