@@ -267,7 +267,7 @@ def modalnosci_row() -> None:
     stem, z, img, _ = _example_slice()
     brain_all = _view((img != 0).any(0))
     box = _crop(brain_all)
-    fig, axes = plt.subplots(2, 2, figsize=(5.4, 5.9))
+    fig, axes = plt.subplots(2, 2, figsize=_grid_figsize(box, 2, 2, width=5.0))
     for ax, name, ch in zip(axes.ravel(), ["T1", "T1CE", "T2", "FLAIR"], img):
         ch, brain = _view(ch), _view(ch != 0)
         _show(ax, ch, brain, box, *_window(ch, brain), title=name)
@@ -275,43 +275,37 @@ def modalnosci_row() -> None:
     save_thesis(fig, "modalnosci_row.png")
 
 
+def _grid_figsize(box, nrows, ncols, width=None, title_in=0.28):
+    """Figure size so that every cell has exactly the aspect of the cropped slice (no white gaps between images)."""
+    h = box[0].stop - box[0].start
+    w = box[1].stop - box[1].start
+    width = width or W
+    cell_w = width / ncols * 0.97
+    return width, nrows * (cell_w * h / w + title_in)
+
+
 def _mask_overlay(ax, mask, box):
     ax.imshow(np.ma.masked_where(mask == 0, mask)[box], cmap=ListedColormap(CLASS_COLORS), vmin=1, vmax=4, alpha=0.6, interpolation="nearest")
 
 
-CLASS_LABELS = ["NETC – rdzeń niewzmacniający się", "SNFH – obrzęk i naciek", "ET – tkanka wzmacniająca się", "RC – jama po resekcji"]
+CLASS_LABELS = ["NETC - rdzeń niewzmacniający się", "SNFH - obrzęk i naciek", "ET - tkanka wzmacniająca się", "RC - jama po resekcji"]
 
 
 def _segmentation_example(model_name: str = "U-Net 2D"):
-    """Typical large-tumour slice: all four classes visible, WT Dice closest to the median of the 30 largest candidates."""
+    """The slice used in every MRI figure of the thesis, segmented by the 2D U-Net."""
     import torch
     from brain_mri.models.unet import UNet
 
-    cands = []
-    for f in sorted((VOLUME_DIR / "test").glob("*_mask.npy")):
-        m = np.load(f, mmap_mode="r")
-        counts = np.stack([(np.asarray(m) == k).sum(axis=(1, 2)) for k in (1, 2, 3, 4)], axis=1)
-        ok = (counts >= 150).all(axis=1)
-        if ok.any():
-            z = int(np.where(ok, counts.sum(axis=1), 0).argmax())
-            cands.append((int(counts[z].sum()), f.name.replace("_mask.npy", ""), z))
-    cands = sorted(cands, reverse=True)[:30]
+    stem, z, img, gt = _example_slice()
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     net = UNet(in_channels=4, num_classes=5, base_features=64).to(device)
     net.load_state_dict(torch.load(CK / "best_unet.pt", map_location=device, weights_only=True)["model_state_dict"])
     net.eval()
-    rows = []
-    for _, pid, z in cands:
-        img = np.array(np.load(VOLUME_DIR / "test" / f"{pid}_image.npy", mmap_mode="r")[:, z])
-        gt = np.array(np.load(VOLUME_DIR / "test" / f"{pid}_mask.npy", mmap_mode="r")[z])
-        with torch.no_grad():
-            pred = net(torch.from_numpy(img)[None].float().to(device)).argmax(1)[0].cpu().numpy()
-        dice = 2 * ((gt > 0) & (pred > 0)).sum() / ((gt > 0).sum() + (pred > 0).sum())
-        rows.append((dice, pid, z, img, gt, pred))
-    med = np.median([r[0] for r in rows])
-    best = min(rows, key=lambda r: abs(r[0] - med))
-    print(f"example for segmentation: {best[1]} z={best[2]}, whole-tumour Dice of the slice {best[0]:.3f} (median of candidates {med:.3f})")
-    return best
+    with torch.no_grad():
+        pred = net(torch.from_numpy(img)[None].float().to(device)).argmax(1)[0].cpu().numpy()
+    dice = 2 * ((gt > 0) & (pred > 0)).sum() / ((gt > 0).sum() + (pred > 0).sum())
+    print(f"example for segmentation: {Path(stem).name} z={z}, whole-tumour Dice of the slice {dice:.3f}")
+    return dice, Path(stem).name, z, img, gt, pred
 
 
 @figure
@@ -319,7 +313,7 @@ def przyklad_segmentacji() -> None:
     dice, pid, z, img, gt, pred = _segmentation_example()
     brain = _view((img != 0).any(0))
     box = _crop(brain)
-    fig, axes = plt.subplots(2, 3, figsize=(W, 4.7))
+    fig, axes = plt.subplots(2, 3, figsize=_grid_figsize(box, 2, 3))
     for ax, name, ch in zip(axes.ravel()[:3], ["T1", "T1CE", "T2"], img[:3]):
         ch, b = _view(ch), _view(ch != 0)
         _show(ax, ch, b, box, *_window(ch, b), title=name)
@@ -345,13 +339,13 @@ def segsynth14_t1ce_synthetic_examples() -> None:
     box = _crop(brain)
     real = _view(img[t])
     lo, hi = _window(real, brain)                          # one window for the real and all synthetic T1CE images
-    fig, axes = plt.subplots(2, 3, figsize=(W, 4.7))
+    fig, axes = plt.subplots(2, 3, figsize=_grid_figsize(box, 2, 3))
     t1 = _view(img[0])
     _show(axes[0, 0], t1, brain, box, *_window(t1, brain), title="T1 (wejście)")
     _show(axes[0, 1], real, brain, box, lo, hi, title="T1CE rzeczywisty")
     for ax, gen, title in zip([axes[0, 2], axes[1, 0], axes[1, 1], axes[1, 2]], ["unet", "pix2pix", "resvit", "diffusion"], ["U-Net", "pix2pix", "ResViT", "Dyfuzja"]):
         syn = np.array(np.load(synth_path(SYNTH_DIR / "t1ce", gen, "test", pid), mmap_mode="r")[z], dtype=np.float32)
-        _show(ax, _view(syn), brain, box, lo, hi, title=f"T1CE – {title}")
+        _show(ax, _view(syn), brain, box, lo, hi, title=f"T1CE - {title}")
     fig.subplots_adjust(left=0.01, right=0.99, top=0.93, bottom=0.01, wspace=0.03, hspace=0.16)
     save_thesis(fig, "segsynth14_t1ce_synthetic_examples.png")
 
