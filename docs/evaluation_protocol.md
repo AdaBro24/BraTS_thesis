@@ -79,3 +79,12 @@ five runs, best Dice / SSIM within 0.001.
 `scripts/stat_tests.py` -> `checkpoints/stats_baselines.csv`, `stats_missing_modality.csv`
 (paired Wilcoxon, alpha = 0.01, no multiple-comparison correction).
 `scripts/make_diagrams.py` -> `results/thesis_figures/{architektura,dataset_uml,training_uml}.{png,pdf}`.
+
+## Thesis figures (A4, `\textwidth` = 16 cm)
+
+`scripts/make_thesis_figures.py` (run also by `make_all_figures.py` / `rerun_all_figures.sh`) draws every figure of the
+thesis into `results/latex_figures/` under the file names used by `\includegraphics`: 6.3 in wide, panels stacked
+vertically, fonts 11/10/9 pt (titles / axis labels / ticks and legend), one legend below the figure, one colour per
+model in every figure, Polish labels and decimal comma, PNG 300 dpi. Style helpers: `brain_mri.plotting.use_thesis_style`,
+`save_thesis`. Diagrams: `scripts/make_diagrams.py`. `nnunet_1000ep_learning_curves.png` comes from
+`checkpoints/nnunet_1000ep_history.csv` (`scripts/extract_histories.py`, log of the default 1000-epoch run).

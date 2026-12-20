@@ -159,7 +159,7 @@ def digitise_panel(rgb, frame, yticks, series):
             prev = ctr[e]
         # stroke half-width from the flattest parts; at local extrema the vertex is the
         # stroke tip minus half a stroke width, elsewhere the centre of the run
-        hw = np.nanmedian((bot - top)[np.abs(np.gradient(np.nan_to_num(ctr))) < 2]) / 2
+        hw = np.nanpercentile(bot - top, 20) / 2          # half stroke width = the thinnest runs (flat parts)
         px = ctr.copy()
         for e in range(1, N_EPOCHS - 1):
             if np.isnan(ctr[e - 1:e + 2]).any():
@@ -168,6 +168,11 @@ def digitise_panel(rgb, frame, yticks, series):
                 px[e] = top[e] + hw          # peak (smaller pixel row = higher value)
             elif ctr[e] > ctr[e - 1] and ctr[e] > ctr[e + 1] and (bot[e] - top[e]) > 2 * hw + 1:
                 px[e] = bot[e] - hw          # valley
+        # end points: the stroke continues towards the neighbour only, so the vertex is at the opposite edge
+        for e, nb in ((0, 1), (N_EPOCHS - 1, N_EPOCHS - 2)):
+            if np.isnan(ctr[e]) or np.isnan(ctr[nb]) or (bot[e] - top[e]) <= 2 * hw + 1:
+                continue
+            px[e] = top[e] + hw if ctr[nb] > ctr[e] else bot[e] - hw
         vals = ay * px + by
         # interpolate epochs hidden behind another curve
         s = pd.Series(vals).interpolate(limit_direction="both")

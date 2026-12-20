@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from brain_mri.plotting import use_science_style  # noqa: E402
 
-VOLUME_DIR = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(r"D:\brats_volumes_no_leaks")
+VOLUME_DIR = Path(sys.argv[1]) if len(sys.argv) > 1 and Path(sys.argv[1]).is_dir() else Path(r"D:\brats_volumes_no_leaks")
 OUT = ROOT / "results" / "thesis_figures"
 NAMES = ["T1", "T1CE", "T2", "FLAIR"]
 

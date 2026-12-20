@@ -19,6 +19,7 @@ STEPS = [
     "plot_missing_modality.py",
     "make_modalities_figure.py",
     "build_results_html.py",
+    "make_thesis_figures.py",   # thesis figures for A4 / \\textwidth -> results/latex_figures (incl. diagrams)
 ]
 
 for step in STEPS:

@@ -2,7 +2,7 @@
 
 - 3D U-Net: the epoch lines printed by Trainer.fit are still stored in the outputs of notebooks/08_unet3d.ipynb.
 - nnU-Net 2d: parsed from the nnU-Net training log (same file and rules as notebook 03).
-Writes checkpoints/best_unet3d_history.csv and checkpoints/nnunet_2d_history.csv
+Writes checkpoints/best_unet3d_history.csv, nnunet_2d_history.csv (50 epochs) and nnunet_1000ep_history.csv (default 1000-epoch run)
 (columns: epoch, train_loss, val_loss, val_mean_dice, lr). New runs write their own CSV (brain_mri.training.history).
 
 Usage: python scripts/extract_histories.py
@@ -17,7 +17,9 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 CKPT = ROOT / "checkpoints"
-NNUNET_FOLD = Path(r"E:\abronikowski\nnunet\results\Dataset501_BraTSGLI\nnUNetTrainer_50epochs__nnUNetPlans__2d\fold_0")
+NNUNET_RESULTS = Path(r"E:\abronikowski\nnunet\results\Dataset501_BraTSGLI")
+NNUNET_FOLD = NNUNET_RESULTS / "nnUNetTrainer_50epochs__nnUNetPlans__2d" / "fold_0"
+NNUNET_FOLD_1000 = NNUNET_RESULTS / "nnUNetTrainer__nnUNetPlans__2d" / "fold_0"   # default trainer, 1000 epochs
 
 EPOCH_LINE = re.compile(
     r"Epoch \[(\d+)/\d+\] \| Train Loss: ([\d.]+) \| Val Loss: ([\d.]+) \| Val Mean Dice: ([\d.]+) \| LR: ([\d.e+-]+)"
@@ -36,8 +38,8 @@ def unet3d() -> None:
     print("best_unet3d_history.csv:", len(df), "epochs")
 
 
-def nnunet() -> None:
-    logs = sorted(NNUNET_FOLD.glob("training_log_*.txt"), key=lambda f: f.stat().st_mtime)
+def nnunet(fold: Path = NNUNET_FOLD, out_name: str = "nnunet_2d_history.csv") -> None:
+    logs = sorted(fold.glob("training_log_*.txt"), key=lambda f: f.stat().st_mtime)
     logs = [f for f in logs if "Epoch time" in f.read_text(errors="ignore")]
     text = logs[-1].read_text(errors="ignore")
     series = lambda name: [float(v) for v in re.findall(rf"{name}\s+(-?\d+\.\d+)", text)]  # noqa: E731
@@ -54,10 +56,12 @@ def nnunet() -> None:
             lr=lr[:n] if len(lr) >= n else [np.nan] * n,
         )
     )
-    df.to_csv(CKPT / "nnunet_2d_history.csv", index=False)
-    print("nnunet_2d_history.csv:", len(df), "epochs, from", logs[-1].name)
+    df.to_csv(CKPT / out_name, index=False)
+    print(out_name + ":", len(df), "epochs, from", logs[-1].name)
 
 
 if __name__ == "__main__":
     unet3d()
     nnunet()
+    if NNUNET_FOLD_1000.exists():
+        nnunet(NNUNET_FOLD_1000, "nnunet_1000ep_history.csv")
